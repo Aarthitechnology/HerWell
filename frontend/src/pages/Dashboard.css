@@ -1,0 +1,489 @@
+
+/* =========================
+   DASHBOARD GENERAL
+========================= */
+
+.dashboard-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: #fffafd;
+  color: #393047;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.dashboard-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffafd;
+  color: #795c91;
+  font-size: 18px;
+}
+
+/* =========================
+   SIDEBAR
+========================= */
+
+.dashboard-sidebar {
+  width: 250px;
+  min-width: 250px;
+  min-height: 100vh;
+  background: #f8eff9;
+  padding: 25px 15px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #f0e6f0;
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 0 30px;
+}
+
+.dashboard-brand img {
+  width: 175px;
+  height: 55px;
+  object-fit: contain;
+}
+
+.sidebar-heading {
+  color: #a58ba9;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin: 10px 12px 15px;
+}
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 10px;
+  background: transparent;
+  color: #685875;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: 0.3s;
+}
+
+.sidebar-item span {
+  width: 23px;
+  font-size: 17px;
+  text-align: center;
+}
+
+.sidebar-item:hover,
+.sidebar-item.active {
+  background: #ead9ef;
+  color: #795c91;
+}
+
+.sidebar-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  margin-top: auto;
+  border-radius: 10px;
+  background: #fff0f4;
+  color: #b56f94;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  transition: 0.3s;
+}
+
+.sidebar-logout:hover {
+  background: #f7dce7;
+}
+
+.sidebar-logout span {
+  font-size: 20px;
+}
+
+/* =========================
+   MAIN CONTENT
+========================= */
+
+.dashboard-main {
+  flex: 1;
+  min-width: 0;
+  padding: 30px 40px;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.dashboard-date {
+  color: #b56f94;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 7px;
+}
+
+.dashboard-header h1 {
+  color: #493752;
+  font-size: 28px;
+}
+
+.dashboard-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-avatar {
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ead9ef;
+  color: #795c91;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.dashboard-user strong {
+  color: #493752;
+  font-size: 14px;
+}
+
+.dashboard-user p {
+  color: #978a9d;
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+/* =========================
+   WELCOME BANNER
+========================= */
+
+.welcome-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 30px 35px;
+  border-radius: 18px;
+  background: linear-gradient(
+    110deg,
+    #f7eafa,
+    #fff0f4
+  );
+  margin-bottom: 35px;
+}
+
+.welcome-banner > div:first-child {
+  max-width: 600px;
+}
+
+.welcome-banner p {
+  color: #b56f94;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.welcome-banner h2 {
+  color: #493752;
+  font-size: 27px;
+  margin-bottom: 10px;
+}
+
+.welcome-banner span {
+  color: #766d7b;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.welcome-decoration {
+  font-size: 65px;
+}
+
+/* =========================
+   WELLNESS OVERVIEW
+========================= */
+
+.wellness-section {
+  margin-bottom: 35px;
+}
+
+.section-title {
+  margin-bottom: 20px;
+}
+
+.section-title h2,
+.activity-section h2 {
+  color: #493752;
+  font-size: 21px;
+  margin-bottom: 7px;
+}
+
+.section-title p,
+.activity-section > div:first-child p {
+  color: #8b8090;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.wellness-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.wellness-card {
+  min-height: 175px;
+  padding: 20px;
+  border-radius: 15px;
+  border: 1px solid #f0e6f0;
+  background: white;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.wellness-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgba(93, 65, 105, 0.08);
+}
+
+.wellness-card-icon {
+  font-size: 26px;
+  margin-bottom: 13px;
+}
+
+.wellness-card h3 {
+  color: #614a70;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.wellness-card h4 {
+  color: #493752;
+  font-size: 17px;
+  margin-bottom: 5px;
+}
+
+.wellness-card p {
+  color: #968a9b;
+  font-size: 12px;
+}
+
+.wellness-card.pink {
+  background: #fff3f7;
+}
+
+.wellness-card.blue {
+  background: #f0f8ff;
+}
+
+.wellness-card.purple {
+  background: #f5f0ff;
+}
+
+.wellness-card.lavender {
+  background: #f8f3ff;
+}
+
+.wellness-card.green {
+  background: #f1faf3;
+}
+
+.wellness-card.peach {
+  background: #fff5ef;
+}
+
+/* =========================
+   ACTIVITY SECTION
+========================= */
+
+.activity-section {
+  padding: 25px;
+  background: white;
+  border: 1px solid #f0e6f0;
+  border-radius: 17px;
+}
+
+.activity-empty {
+  margin-top: 20px;
+  padding: 28px 15px;
+  text-align: center;
+  border-radius: 13px;
+  background: #fff8fb;
+}
+
+.activity-empty span {
+  font-size: 35px;
+}
+
+.activity-empty h3 {
+  color: #614a70;
+  font-size: 16px;
+  margin: 12px 0 7px;
+}
+
+.activity-empty p {
+  color: #918597;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* =========================
+   FOOTER
+========================= */
+
+.dashboard-footer {
+  padding: 25px 0 5px;
+  text-align: center;
+  color: #a092a5;
+  font-size: 12px;
+}
+
+/* =========================
+   TABLET RESPONSIVE
+========================= */
+
+@media (max-width: 1000px) {
+
+  .dashboard-sidebar {
+    width: 210px;
+    min-width: 210px;
+  }
+
+  .dashboard-main {
+    padding: 25px 22px;
+  }
+
+  .wellness-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =========================
+   MOBILE RESPONSIVE
+========================= */
+
+@media (max-width: 650px) {
+
+  .dashboard-layout {
+    flex-direction: column;
+  }
+
+  .dashboard-sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 12px;
+    border-right: none;
+    border-bottom: 1px solid #f0e6f0;
+  }
+
+  .dashboard-brand {
+    padding: 0 0 12px;
+  }
+
+  .dashboard-brand img {
+    width: 140px;
+    height: 45px;
+  }
+
+  .sidebar-heading {
+    display: none;
+  }
+
+  .sidebar-navigation {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 7px;
+    padding-bottom: 8px;
+  }
+
+  .sidebar-item {
+    width: auto;
+    min-width: max-content;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .sidebar-logout {
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .dashboard-main {
+    padding: 22px 15px;
+  }
+
+  .dashboard-header {
+    align-items: flex-start;
+  }
+
+  .dashboard-header h1 {
+    font-size: 23px;
+  }
+
+  .dashboard-user {
+    gap: 7px;
+  }
+
+  .user-avatar {
+    width: 35px;
+    height: 35px;
+    font-size: 15px;
+  }
+
+  .welcome-banner {
+    padding: 23px 18px;
+  }
+
+  .welcome-banner h2 {
+    font-size: 22px;
+  }
+
+  .welcome-banner span {
+    font-size: 12px;
+  }
+
+  .welcome-decoration {
+    font-size: 40px;
+  }
+
+  .wellness-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .wellness-card {
+    min-height: 145px;
+  }
+
+  .activity-section {
+    padding: 18px;
+  }
+}
