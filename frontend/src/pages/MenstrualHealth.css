@@ -1,0 +1,938 @@
+
+/* =====================================
+   HERWELL - MENSTRUAL HEALTH
+===================================== */
+
+.menstrual-page {
+  min-height: 100vh;
+  width: 100%;
+  padding: 35px 24px 50px;
+  background: #fff8fb;
+  color: #39313b;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+.menstrual-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* HEADER */
+
+.menstrual-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.menstrual-eyebrow {
+  color: #bd7299;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin: 0 0 10px;
+}
+
+.menstrual-header h1 {
+  font-size: 34px;
+  color: #57364d;
+  margin: 0 0 10px;
+}
+
+.menstrual-header-description {
+  color: #827681;
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.menstrual-back-btn {
+  border: 1px solid #ead2df;
+  background: white;
+  color: #945577;
+  border-radius: 9px;
+  padding: 11px 17px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s ease;
+}
+
+.menstrual-back-btn:hover {
+  background: #f9eaf2;
+}
+
+/* COMMON SECTION */
+
+.menstrual-section {
+  margin-bottom: 28px;
+}
+
+.menstrual-card {
+  background: #ffffff;
+  border: 1px solid #f0e3eb;
+  border-radius: 16px;
+  padding: 26px;
+  box-shadow: 0 4px 18px rgba(112, 67, 91, 0.05);
+}
+
+.menstrual-section-heading {
+  margin-bottom: 22px;
+}
+
+.menstrual-section-heading h2 {
+  color: #57364d;
+  font-size: 21px;
+  margin: 0 0 7px;
+}
+
+.menstrual-section-heading p {
+  color: #928591;
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* SUCCESS MESSAGE */
+
+.menstrual-success {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 22px;
+  background: #f0faf3;
+  border: 1px solid #ccebd5;
+  border-radius: 9px;
+  color: #347b4a;
+  font-size: 13px;
+}
+
+.menstrual-success button {
+  background: transparent;
+  border: none;
+  color: #347b4a;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+/* ERROR MESSAGE */
+
+.menstrual-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 22px;
+  background: #fff0f0;
+  border: 1px solid #f4caca;
+  border-radius: 9px;
+  color: #b43f4b;
+  font-size: 13px;
+}
+
+.menstrual-error button {
+  background: transparent;
+  border: none;
+  color: #b43f4b;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+/* FIRST-TIME REMINDER */
+
+.menstrual-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 28px;
+  background: #fff0f6;
+  border: 1px solid #f0d4e2;
+  border-radius: 13px;
+}
+
+.reminder-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f9dce9;
+  border-radius: 12px;
+  font-size: 21px;
+}
+
+.menstrual-reminder h3 {
+  color: #70435e;
+  font-size: 15px;
+  margin: 1px 0 8px;
+}
+
+.menstrual-reminder p {
+  color: #806a79;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 7px;
+}
+
+.menstrual-reminder span {
+  color: #a17e94;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* OVERVIEW CARDS */
+
+.menstrual-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.menstrual-summary-card {
+  min-width: 0;
+  background: white;
+  border: 1px solid #f0dce7;
+  border-radius: 14px;
+  padding: 20px 17px;
+  box-shadow: 0 4px 15px rgba(112, 67, 91, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.menstrual-summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 18px rgba(112, 67, 91, 0.09);
+}
+
+.menstrual-summary-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #fcecf4;
+  border-radius: 12px;
+  font-size: 21px;
+  margin-bottom: 15px;
+}
+
+.menstrual-summary-card p {
+  color: #887987;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 9px;
+}
+
+.menstrual-summary-card h3 {
+  color: #653d58;
+  font-size: 19px;
+  margin: 0 0 9px;
+  overflow-wrap: anywhere;
+}
+
+.menstrual-summary-card span {
+  display: block;
+  color: #a294a0;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* CALENDAR */
+
+.menstrual-calendar {
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 20px;
+  background: #fffbfd;
+  border: 1px solid #f1e3eb;
+  border-radius: 14px;
+}
+
+.menstrual-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.menstrual-calendar-header h3 {
+  color: #603c55;
+  font-size: 17px;
+  margin: 0;
+}
+
+.menstrual-calendar-header button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #ead3e0;
+  border-radius: 9px;
+  background: white;
+  color: #a65e84;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.menstrual-calendar-header button:hover {
+  background: #f9eaf2;
+}
+
+.menstrual-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.calendar-weekday {
+  color: #a18d9d;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 0;
+}
+
+.calendar-day {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 48px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #514451;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.calendar-day:not(:disabled):hover {
+  background: #f8e4ef;
+  border-color: #eac5d9;
+  transform: scale(1.05);
+}
+
+.calendar-day:disabled {
+  color: #d9d1d8;
+  cursor: not-allowed;
+}
+
+/* PERIOD START */
+
+.period-start-day {
+  background: #c75b91 !important;
+  color: white !important;
+  font-weight: 700;
+}
+
+/* ACTUAL PERIOD DAYS */
+
+.actual-period-day {
+  background: #f5c5dc !important;
+  color: #793d5e !important;
+}
+
+
+/* ESTIMATED PERIOD DAYS */
+
+.estimated-period-day {
+  background: #fce9f2 !important;
+  color: #b77b9a !important;
+  border: 1px dashed #e5b6cc !important;
+}
+
+
+/* PERIOD END */
+
+.period-end-day {
+  background: #a95b88 !important;
+  color: white !important;
+  font-weight: 700;
+}
+
+/* DAILY LOG MARKER */
+
+.logged-calendar-day {
+  border: 1px solid #c6a2d6;
+  color: #77517f;
+}
+
+.calendar-log-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #8c65a2;
+  border-radius: 50%;
+}
+
+/* TODAY */
+
+.today-calendar-day {
+  border: 1px solid #9e6b91;
+  font-weight: 700;
+}
+
+/* CALENDAR LEGEND */
+
+.menstrual-calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 13px 20px;
+  margin-top: 22px;
+}
+
+.menstrual-calendar-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #857584;
+  font-size: 11px;
+}
+
+.menstrual-calendar-legend i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.legend-start {
+  background: #c75b91;
+}
+
+.legend-actual {
+  background: #f5c5dc;
+}
+
+.legend-end {
+  background: #a95b88;
+}
+
+.legend-logged {
+  background: #8c65a2;
+}
+
+.legend-today {
+  background: white;
+  border: 1px solid #9e6b91;
+}
+
+/* CALENDAR INSTRUCTIONS */
+
+.calendar-instructions {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 22px;
+  padding: 15px;
+  background: #fff7fb;
+  border: 1px solid #f2e1eb;
+  border-radius: 10px;
+}
+
+.calendar-instruction-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6e3ed;
+  color: #a65e84;
+  border-radius: 9px;
+  font-size: 20px;
+}
+
+.calendar-instructions strong {
+  color: #70435e;
+  font-size: 12px;
+}
+
+.calendar-instructions p {
+  color: #927e8c;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 5px 0 0;
+}
+
+.menstrual-note {
+  color: #a18e9d;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 16px 0 0;
+}
+
+/* BUTTONS */
+
+.menstrual-save-btn {
+  padding: 11px 19px;
+  border: none;
+  border-radius: 8px;
+  background: #bd6b97;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.menstrual-save-btn:hover {
+  background: #a85281;
+}
+
+.menstrual-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* FORM FIELDS */
+
+.menstrual-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.menstrual-field label {
+  color: #65485f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.menstrual-field input,
+.menstrual-field select,
+.menstrual-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid #e9d9e3;
+  border-radius: 8px;
+  background: #fffdfd;
+  color: #514451;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.menstrual-field input:focus,
+.menstrual-field select:focus,
+.menstrual-field textarea:focus {
+  border-color: #c77ca1;
+  box-shadow: 0 0 0 3px rgba(199, 124, 161, 0.12);
+}
+
+.menstrual-field textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.menstrual-field small {
+  color: #a18e9d;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* PERIOD HISTORY */
+
+.menstrual-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.menstrual-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid #f0e2ea;
+  border-radius: 11px;
+  background: #fffafd;
+}
+
+.history-date-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fcecf4;
+  border-radius: 10px;
+  font-size: 19px;
+}
+
+.menstrual-period-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.menstrual-history-row strong {
+  display: block;
+  color: #62435a;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.menstrual-history-row p {
+  color: #8e7d8b;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+/* PERIOD STATUS */
+
+.period-status {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.period-completed {
+  background: #eaf7ee;
+  color: #47845b;
+}
+
+.period-pending {
+  background: #fff2e7;
+  color: #b47b40;
+}
+
+/* EMPTY STATE */
+
+.menstrual-empty-state {
+  text-align: center;
+  padding: 40px 15px;
+  background: #fffafd;
+  border: 1px dashed #e8d3df;
+  border-radius: 12px;
+}
+
+.menstrual-empty-icon {
+  font-size: 35px;
+  margin-bottom: 12px;
+}
+
+.menstrual-empty-state h3 {
+  color: #69465f;
+  font-size: 17px;
+  margin: 0 0 9px;
+}
+
+.menstrual-empty-state p {
+  color: #988795;
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* FOOTER */
+
+.menstrual-footer {
+  text-align: center;
+  padding: 20px 10px 0;
+  color: #a18e9d;
+}
+
+.menstrual-footer p {
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 5px 0;
+}
+
+/* =====================================
+   CALENDAR POPUP
+===================================== */
+
+.menstrual-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(48, 31, 44, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.menstrual-modal {
+  width: 100%;
+  max-width: 510px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #f0dce7;
+  border-radius: 17px;
+  box-shadow: 0 18px 60px rgba(65, 37, 56, 0.2);
+  animation: modalAppear 0.2s ease;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* MODAL HEADER */
+
+.menstrual-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 22px 25px;
+  background: #fff6fa;
+  border-bottom: 1px solid #f0e2ea;
+}
+
+.modal-eyebrow {
+  color: #bd7299;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  margin: 0 0 8px;
+}
+
+.menstrual-modal-header h2 {
+  color: #57364d;
+  font-size: 21px;
+  margin: 0 0 6px;
+}
+
+.menstrual-modal-header p:last-child {
+  color: #958393;
+  font-size: 12px;
+  margin: 0;
+}
+
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: #f8e7ef;
+  color: #945577;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close-btn:hover {
+  background: #f2d8e5;
+}
+
+/* MODAL BODY */
+
+.menstrual-modal-body {
+  padding: 22px 25px 5px;
+  overflow-y: auto;
+}
+
+.menstrual-modal-body .menstrual-field {
+  margin-bottom: 18px;
+}
+
+.menstrual-modal-body .menstrual-field textarea {
+  min-height: 100px;
+}
+
+.modal-divider {
+  height: 1px;
+  background: #f0e5ec;
+  margin: 5px 0 20px;
+}
+
+/* MODAL ERROR */
+
+.menstrual-modal-error {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: #fff0f0;
+  border: 1px solid #f4caca;
+  border-radius: 8px;
+  color: #b43f4b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* MODAL FOOTER */
+
+.menstrual-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 25px 20px;
+  border-top: 1px solid #f0e5ec;
+  background: #fffdfd;
+}
+
+.modal-cancel-btn {
+  padding: 11px 18px;
+  border: 1px solid #ead2df;
+  border-radius: 8px;
+  background: white;
+  color: #945577;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-cancel-btn:hover {
+  background: #fff3f8;
+}
+
+.modal-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 900px) {
+  .menstrual-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .menstrual-page {
+    padding: 28px 18px 40px;
+  }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+  .menstrual-page {
+    padding: 22px 13px 35px;
+  }
+
+  .menstrual-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .menstrual-header h1 {
+    font-size: 27px;
+  }
+
+  .menstrual-back-btn {
+    width: 100%;
+  }
+
+  .menstrual-card {
+    padding: 18px 14px;
+  }
+
+  .menstrual-section-heading h2 {
+    font-size: 18px;
+  }
+
+  .menstrual-summary-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .menstrual-summary-card {
+    padding: 15px 12px;
+  }
+
+  .menstrual-summary-card h3 {
+    font-size: 16px;
+  }
+
+  .menstrual-reminder {
+    padding: 15px;
+  }
+
+  .menstrual-calendar {
+    padding: 12px 8px;
+  }
+
+  .menstrual-calendar-grid {
+    gap: 3px;
+  }
+
+  .calendar-day {
+    font-size: 12px;
+  }
+
+  .menstrual-calendar-legend {
+    gap: 10px;
+    justify-content: flex-start;
+  }
+
+  .menstrual-history-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .menstrual-period-info {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .period-status {
+    margin-left: 55px;
+  }
+
+  .menstrual-modal-overlay {
+    padding: 12px;
+  }
+
+  .menstrual-modal {
+    max-height: 94vh;
+  }
+
+  .menstrual-modal-header {
+    padding: 18px;
+  }
+
+  .menstrual-modal-body {
+    padding: 18px 18px 5px;
+  }
+
+  .menstrual-modal-footer {
+    padding: 14px 18px 18px;
+  }
+
+  .menstrual-modal-footer button {
+    flex: 1;
+  }
+
+  .calendar-instructions {
+    padding: 12px;
+  }
+}
+.legend-estimated {
+  background: #fce9f2;
+  border: 1px dashed #e5b6cc;
+}
