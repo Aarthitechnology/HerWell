@@ -128,7 +128,9 @@ const menuItems = [
       onClick={() => {
         if (item.label === 'Profile') {
           navigate('/profile');
-        } else if (item.label !== 'Overview') {
+        }else if (item.label === 'Details') {
+    navigate('/details');} 
+        else if (item.label !== 'Overview') {
           alert(`${item.label} feature will be developed next.`);
         }
       }}

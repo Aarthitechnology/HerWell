@@ -1,0 +1,432 @@
+
+.details-page {
+  min-height: 100vh;
+  width: 100%;
+  background: #fdf9fc;
+  padding: 35px 25px;
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+.details-page *,
+.details-page *::before,
+.details-page *::after {
+  box-sizing: border-box;
+}
+
+.details-container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.details-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.details-eyebrow {
+  color: #c46a98;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.details-header h1 {
+  color: #493747;
+  font-size: 30px;
+  margin: 0 0 8px;
+}
+
+.details-header > div > p:last-child {
+  color: #8b7d89;
+  font-size: 14px;
+  margin: 0;
+}
+
+.details-back-btn {
+  background: white;
+  border: 1px solid #ead9e6;
+  color: #9b5d83;
+  padding: 11px 18px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.details-card {
+  background: white;
+  border: 1px solid #f0e5ee;
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 22px;
+  box-shadow: 0 5px 25px rgba(110, 75, 100, 0.04);
+}
+
+.details-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.details-section-number {
+  min-width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #f9e8f1;
+  color: #b45f8c;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.details-section-heading h2 {
+  color: #493747;
+  font-size: 19px;
+  margin: 0 0 6px;
+}
+
+.details-section-heading p {
+  color: #988a96;
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.details-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.details-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.details-field label {
+  color: #594957;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.details-field input,
+.details-field select,
+.details-field textarea {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #e9dfe8;
+  border-radius: 9px;
+  background: white;
+  color: #574756;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: 0.2s;
+}
+
+.details-field input:focus,
+.details-field select:focus,
+.details-field textarea:focus {
+  border-color: #d48bb0;
+  box-shadow: 0 0 0 3px rgba(212, 139, 176, 0.12);
+}
+
+.details-field input:disabled {
+  background: #faf7fa;
+  color: #817481;
+  cursor: not-allowed;
+}
+
+.details-field textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+/* BMI RESULT CARD */
+.bmi-result {
+  margin-top: 25px;
+  padding: 22px 25px;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #fbeaf2, #f0eafa);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+/* BMI heading */
+.bmi-result p {
+  color: #8b6480;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 7px;
+}
+
+/* BMI number */
+.bmi-result h3 {
+  color: #8e527b;
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+/* BMI category */
+.bmi-result span {
+  display: inline-block;
+  color: #8e527b;
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+/* BMI assessment description */
+.bmi-result .bmi-assessment {
+  display: block;
+  color: #765f73;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 5px 0 0;
+}
+
+.bmi-icon {
+  font-size: 38px;
+  flex-shrink: 0;
+}
+
+.details-note {
+  color: #928390;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 14px 0 0;
+}
+
+.details-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.details-checkbox,
+.details-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  background: #fcf8fb;
+  border: 1px solid #f0e6ee;
+  border-radius: 9px;
+  cursor: pointer;
+  color: #665464;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.details-checkbox:hover,
+.details-radio:hover {
+  background: #faedf4;
+  border-color: #e6bfd4;
+}
+
+.details-checkbox input,
+.details-radio input {
+  width: 16px;
+  height: 16px;
+  accent-color: #c46a98;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.details-other-field {
+  margin-top: 22px;
+  max-width: 600px;
+}
+
+.details-subheading {
+  color: #594957;
+  font-size: 14px;
+  margin: 25px 0 14px;
+}
+
+.details-subheading:first-of-type {
+  margin-top: 0;
+}
+
+.medication-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+  padding: 18px;
+  background: #fcf8fb;
+  border: 1px solid #f0e6ee;
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+
+.medication-remove-btn {
+  padding: 12px 13px;
+  background: #fff0f1;
+  color: #c45c69;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.medication-add-btn {
+  background: #f9eaf2;
+  color: #ad5e86;
+  border: 1px solid #efd8e5;
+  padding: 11px 17px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-radio-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.details-success,
+.details-error {
+  padding: 13px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.details-success {
+  color: #218653;
+  background: #edf8f1;
+}
+
+.details-error {
+  color: #c43f4d;
+  background: #fff0f1;
+}
+
+.details-submit-area {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 25px;
+}
+
+.details-save-btn {
+  background: linear-gradient(135deg, #d98db3, #b88ed4);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 14px 28px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.details-save-btn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.details-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.details-loading {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #a65f89;
+  font-size: 17px;
+}
+
+.details-footer {
+  text-align: center;
+  color: #a393a1;
+  font-size: 12px;
+  margin-top: 35px;
+  padding-bottom: 15px;
+}
+
+/* TABLET RESPONSIVE */
+@media (max-width: 850px) {
+  .details-checkbox-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .details-radio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .medication-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 600px) {
+  .details-page {
+    padding: 22px 14px;
+  }
+
+  .details-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .details-header h1 {
+    font-size: 25px;
+  }
+
+  .details-card {
+    padding: 21px 16px;
+  }
+
+  .details-form-grid,
+  .details-checkbox-grid,
+  .details-radio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .medication-row {
+    grid-template-columns: 1fr;
+  }
+
+  .details-submit-area {
+    justify-content: stretch;
+  }
+
+  .details-save-btn {
+    width: 100%;
+  }
+
+  .bmi-result {
+    padding: 18px;
+  }
+
+  .bmi-result h3 {
+    font-size: 27px;
+  }
+
+  .bmi-result span {
+    font-size: 16px;
+  }
+}
