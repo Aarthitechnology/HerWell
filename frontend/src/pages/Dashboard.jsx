@@ -133,7 +133,10 @@ const menuItems = [
     navigate('/details');
   } else if (item.label === 'Menstrual Health') {
     navigate('/menstrual-health');
-  } else if (item.label !== 'Overview') {
+  } else if (item.label === 'Activity') {
+    navigate('/activity');
+  } 
+  else if (item.label !== 'Overview') {
     alert(`${item.label} feature will be developed next.`);
   }
 }}
