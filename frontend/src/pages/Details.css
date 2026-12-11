@@ -430,3 +430,23 @@
     font-size: 16px;
   }
 }
+.details-profile-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #b45f8c;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.details-profile-link:hover {
+  color: #91446e;
+}
+
+.details-profile-link:focus-visible {
+  outline: 2px solid #b45f8c;
+  outline-offset: 3px;
+}

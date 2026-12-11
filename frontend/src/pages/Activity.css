@@ -1164,3 +1164,16 @@
     animation: none !important;
   }
 }
+/* Recovery feedback layout */
+
+.hw-recovery-card .hw-feedback-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 700px;
+  margin: 20px auto;
+}
+
+@media (max-width: 600px) {
+  .hw-recovery-card .hw-feedback-grid {
+    grid-template-columns: 1fr;
+  }
+}

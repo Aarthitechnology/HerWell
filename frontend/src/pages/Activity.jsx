@@ -493,8 +493,7 @@ export default function Activity() {
       !selected ||
       !todayRoutine ||
       busy ||
-      preferences.hasDiscomfort ||
-      todayRoutine.feedback === "discomfort"
+activityPaused
     ) {
       return;
     }
@@ -694,7 +693,77 @@ export default function Activity() {
       setBusy(false);
     }
   }
+async function saveRecoveryFeedback(status) {
+  if (
+    !uid ||
+    !ready ||
+    !todayRoutine ||
+    busy ||
+    !["feelingBetter", "discomfort"].includes(status)
+  ) {
+    return;
+  }
 
+  setBusy(true);
+  setError("");
+  setSuccess("");
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const routineRef = doc(
+        db,
+        "users",
+        uid,
+        "wellnessDailyRoutines",
+        today
+      );
+
+      const preferenceRef = doc(
+        db,
+        "users",
+        uid,
+        "wellnessPreferences",
+        "activity"
+      );
+
+      const routineSnapshot =
+        await transaction.get(routineRef);
+
+      if (!routineSnapshot.exists()) {
+        throw new Error("Daily routine not found.");
+      }
+
+      transaction.update(routineRef, {
+        recoveryFeedback: status,
+        recoveryFeedbackUpdatedAt: serverTimestamp(),
+        pausedForToday: true,
+        updatedAt: serverTimestamp(),
+      });
+
+      transaction.set(
+        preferenceRef,
+        {
+          hasDiscomfort: status === "discomfort",
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    });
+
+    setSelected(null);
+
+    setSuccess(
+      status === "discomfort"
+        ? "Recovery feedback saved. Continue resting and seek medical guidance if discomfort persists."
+        : "Recovery feedback saved. Your updated preference will be considered for future routines."
+    );
+  } catch (err) {
+    console.error(err);
+    setError("Unable to save recovery feedback.");
+  } finally {
+    setBusy(false);
+  }
+}
   // ==========================================
   // UPDATE USER PREFERENCES
   // ==========================================
@@ -839,8 +908,10 @@ export default function Activity() {
   );
 
   const activityPaused =
-    preferences.hasDiscomfort ||
-    todayRoutine?.feedback === "discomfort";
+  preferences.hasDiscomfort ||
+  todayRoutine?.recoveryDay === true ||
+  todayRoutine?.pausedForToday === true ||
+  todayRoutine?.feedback === "discomfort";
 
   // ==========================================
   // ACTIVITY CARDS
@@ -1166,49 +1237,106 @@ export default function Activity() {
 
                 {/* RECOVERY MESSAGE */}
 
-                {(todayRoutine.recoveryDay ||
-                  activityPaused) && (
-                  <section className="hw-section-card hw-recovery-card">
-                    <div className="hw-recovery-icon">
-                      🌿
-                    </div>
+                {/* RECOVERY MESSAGE */}
 
-                    <h2>Time to Recover</h2>
+{(todayRoutine.recoveryDay || activityPaused) && (
+  <section className="hw-section-card hw-recovery-card">
 
-                    <p>
-                      Give your body time to rest.
-                      Resume activities only when
-                      you feel comfortable.
-                    </p>
+    <div className="hw-recovery-icon">
+      🌿
+    </div>
 
-                    <p>
-                      If pain or discomfort persists,
-                      seek advice from a qualified
-                      healthcare professional.
-                    </p>
+    <h2>Time to Recover</h2>
 
-                    {preferences.hasDiscomfort && (
-                      <button
-                        className="hw-outline"
-                        disabled={busy}
-                        onClick={() =>
-                          updatePreference({
-                            hasDiscomfort: false,
-                          })
-                        }
-                      >
-                        I feel better — allow future routines
-                      </button>
-                    )}
+    <p>
+      Give your body time to rest.
+      Resume activities only when
+      you feel comfortable.
+    </p>
 
-                    <p className="hw-footnote">
-                      Today's recovery restrictions
-                      remain in place. Your updated
-                      preference will be considered
-                      when generating future routines.
-                    </p>
-                  </section>
-                )}
+    <p>
+      If pain or discomfort persists or worsens,
+      seek advice from a qualified
+      healthcare professional.
+    </p>
+
+    <h3>How Are You Feeling Today?</h3>
+
+    <div className="hw-feedback-grid">
+
+      <button
+        type="button"
+        className={`hw-feedback-option ${
+          todayRoutine.recoveryFeedback === "feelingBetter"
+            ? "selected"
+            : ""
+        }`}
+        aria-pressed={
+          todayRoutine.recoveryFeedback === "feelingBetter"
+        }
+        disabled={busy}
+        onClick={() =>
+          saveRecoveryFeedback("feelingBetter")
+        }
+      >
+        <span className="hw-feedback-emoji">
+          😊
+        </span>
+
+        <strong>Feeling Better</strong>
+
+        <small>
+          I feel better and would like
+          future gentle routines.
+        </small>
+      </button>
+
+      <button
+        type="button"
+        className={`hw-feedback-option ${
+          todayRoutine.recoveryFeedback === "discomfort"
+            ? "selected"
+            : ""
+        }`}
+        aria-pressed={
+          todayRoutine.recoveryFeedback === "discomfort"
+        }
+        disabled={busy}
+        onClick={() =>
+          saveRecoveryFeedback("discomfort")
+        }
+      >
+        <span className="hw-feedback-emoji">
+          😣
+        </span>
+
+        <strong>Still Uncomfortable</strong>
+
+        <small>
+          I need more time to rest
+          and recover.
+        </small>
+      </button>
+
+    </div>
+
+    {todayRoutine.recoveryFeedback && (
+      <p className="hw-feedback-saved">
+        ✓ Recovery feedback saved:{" "}
+        {todayRoutine.recoveryFeedback === "feelingBetter"
+          ? "Feeling better"
+          : "Still uncomfortable"}
+      </p>
+    )}
+
+    <p className="hw-footnote">
+      Today's recovery restrictions remain
+      in place. Your feedback will be
+      considered for future routines.
+    </p>
+
+  </section>
+)}
 
                 {/* TODAY'S YOGA */}
 
@@ -1263,7 +1391,7 @@ export default function Activity() {
 
                 {/* DAILY FEEDBACK */}
 
-                {!todayRoutine.recoveryDay && (
+                {!todayRoutine.recoveryDay && !activityPaused && (
                   <section className="hw-section-card">
                     <h2>How Did You Feel Today?</h2>
 
@@ -1645,6 +1773,14 @@ export default function Activity() {
                             )?.label ||
                               "Not submitted"}
                           </p>
+                          {routine.recoveryFeedback && (
+  <p>
+    Recovery feedback:{" "}
+    {routine.recoveryFeedback === "feelingBetter"
+      ? "Feeling better"
+      : "Still uncomfortable"}
+  </p>
+)}
                         </div>
                       );
                     })}

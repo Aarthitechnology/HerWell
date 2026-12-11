@@ -7,6 +7,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  onSnapshot,
   serverTimestamp,
 } from 'firebase/firestore';
 
@@ -432,7 +433,35 @@ function Details() {
 
     return () => unsubscribe();
   }, [navigate]);
+// Synchronize full name from the Profile page
+useEffect(() => {
+  if (!user?.uid || loading) return;
 
+  const userRef = doc(db, 'users', user.uid);
+
+  const unsubscribe = onSnapshot(
+    userRef,
+    (snapshot) => {
+      const savedData = snapshot.exists()
+        ? snapshot.data()
+        : {};
+
+      setFormData((previous) => ({
+        ...previous,
+        fullName:
+          savedData.fullName ??
+          user.displayName ??
+          '',
+      }));
+    },
+    (err) => {
+      console.error('Name synchronization error:', err);
+      setError('Unable to synchronize profile information.');
+    }
+  );
+
+  return () => unsubscribe();
+}, [user, loading]);
   // Calculate age and BMI automatically
   const age = calculateAge(formData.dateOfBirth);
 
@@ -547,11 +576,6 @@ function Details() {
       return;
     }
 
-    if (!formData.fullName.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
-
     if (!formData.dateOfBirth) {
       setError('Please enter your date of birth.');
       return;
@@ -620,7 +644,6 @@ function Details() {
       await setDoc(
         doc(db, 'users', user.uid),
         {
-          fullName: formData.fullName.trim(),
           dateOfBirth: formData.dateOfBirth,
           age,
           ageInMonths,
@@ -743,17 +766,26 @@ function Details() {
 
             <div className="details-form-grid">
               <div className="details-field">
-                <label>Full Name</label>
+  <label>Full Name</label>
 
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="Enter your full name"
-                  required
-                />
-              </div>
+  <input
+    type="text"
+    name="fullName"
+    value={formData.fullName}
+    disabled
+  />
+
+  <small>
+    To update your name, visit the{' '}
+    <button
+      type="button"
+      className="details-profile-link"
+      onClick={() => navigate('/profile')}
+    >
+      Profile page
+    </button>.
+  </small>
+</div>
 
               <div className="details-field">
                 <label>Email Address</label>

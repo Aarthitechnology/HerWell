@@ -103,14 +103,16 @@ export function analysePerformance(
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const dailyPerformance = recentRoutines.map(
-    (routine) => ({
-      date: routine.date,
-      level: routine.level || "Beginner",
-      feedback: routine.feedback || null,
-      recoveryDay: routine.recoveryDay || false,
-      ...calculateDailyPerformance(routine, logs),
-    })
-  );
+  (routine) => ({
+    date: routine.date,
+    level: routine.level || "Beginner",
+    feedback: routine.feedback || null,
+    recoveryDay: routine.recoveryDay || false,
+    recoveryFeedback: routine.recoveryFeedback || null,
+    pausedForToday: routine.pausedForToday || false,
+    ...calculateDailyPerformance(routine, logs),
+  })
+);
 
   const plannedDays = dailyPerformance.filter(
     (day) => day.total > 0
@@ -138,10 +140,13 @@ export function analysePerformance(
   ).length;
 
   const comfortableDays = plannedDays.filter(
-    (day) =>
-      day.completionRate >= 80 &&
-      ["easy", "comfortable"].includes(day.feedback)
-  ).length;
+  (day) =>
+    day.completionRate >= 80 &&
+    !day.recoveryDay &&
+    !day.pausedForToday &&
+    !day.recoveryFeedback &&
+    ["easy", "comfortable"].includes(day.feedback)
+).length;
 
   const difficultDays = plannedDays.filter(
     (day) => day.feedback === "difficult"
@@ -202,19 +207,47 @@ export function determineRoutine(
 
   // Pain or discomfort requires recovery.
 
-  if (
-    latestPerformance?.feedback === "discomfort" ||
-    preferences.hasDiscomfort === true
-  ) {
-    return {
-      ...result,
-      yogaCount: 0,
-      exerciseCount: 0,
-      recoveryDay: true,
-      reason:
-        "Take a recovery day. Resume activities only when you feel comfortable. Seek professional guidance if symptoms persist.",
-    };
-  }
+  // Check the user's latest recovery status.
+
+const unresolvedDiscomfort =
+  latestPerformance?.recoveryFeedback === "discomfort" ||
+  (
+    latestPerformance?.feedback === "discomfort" &&
+    latestPerformance?.recoveryFeedback !== "feelingBetter"
+  );
+
+// Continue recovery until discomfort is resolved.
+
+if (
+  preferences.hasDiscomfort === true ||
+  unresolvedDiscomfort
+) {
+  return {
+    ...result,
+    yogaCount: 0,
+    exerciseCount: 0,
+    recoveryDay: true,
+    reason:
+      "Take a recovery day. Resume activities only when you feel comfortable. Seek professional guidance if symptoms persist or worsen.",
+  };
+}
+
+// Restart gently after recovery confirmation.
+
+if (
+  latestPerformance?.recoveryFeedback === "feelingBetter"
+) {
+  return {
+    ...result,
+    level: "Beginner",
+    yogaCount: 2,
+    exerciseCount: 1,
+    intensity: ["Low"],
+    recoveryDay: false,
+    reason:
+      "You reported feeling better. Ease back into your wellness routine with gentle beginner activities.",
+  };
+}
 
   // First-time user.
 
@@ -243,11 +276,14 @@ export function determineRoutine(
 
   // Returning after a break or recovery day.
 
-  if (
-    !yesterdayPerformance ||
-    yesterdayPerformance.recoveryDay ||
-    activeDays === 0
-  ) {
+  // Returning after a break or recovery day.
+
+if (
+  !yesterdayPerformance ||
+  yesterdayPerformance.recoveryDay ||
+  yesterdayPerformance.pausedForToday ||
+  activeDays === 0
+) {
     return {
       ...result,
       yogaCount: 2,
@@ -621,7 +657,9 @@ export function generateDailyRecommendation({
     recoveryDay: routine.recoveryDay,
     reason: routine.reason,
     feedback: null,
-    algorithmVersion: 1,
+recoveryFeedback: null,
+pausedForToday: false,
+algorithmVersion: 2,
   };
 }
 

@@ -1,6 +1,7 @@
 // HerWell activity library. Media URLs are supplied by source datasets, not independently verified.
 // Duration is suggested session time in minutes, not a continuous pose hold.
 // Advanced and equipment-based activities should not be automatically recommended to beginners.
+// Conservative metadata review; classifications are estimates, not clinical validation.
 export const wellnessActivities = [
   {
     "id": "easy-pose",
@@ -664,7 +665,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Reclined+Bound+Angle+Pose+Yoga+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -1189,7 +1190,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Yoga+Nidra+Yoga+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -1324,7 +1325,7 @@ export const wellnessActivities = [
     "videoType": "youtube",
     "videoVerified": false,
     "videoSearchUrl": null,
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -1591,7 +1592,7 @@ export const wellnessActivities = [
     "videoType": "youtube",
     "videoVerified": false,
     "videoSearchUrl": null,
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -1727,7 +1728,7 @@ export const wellnessActivities = [
     "videoType": "youtube",
     "videoVerified": false,
     "videoSearchUrl": null,
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -2314,7 +2315,7 @@ export const wellnessActivities = [
     "name": "Cat",
     "sanskritName": "Marjaryasana",
     "category": "Yoga",
-    "difficulty": "Intermediate",
+    "difficulty": "Beginner",
     "duration": 3,
     "benefits": [
       "Practises core through controlled movement and posture."
@@ -2337,7 +2338,7 @@ export const wellnessActivities = [
     "equipment": [
       "Yoga Mat"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Move within a comfortable range; stop if you feel pain or dizziness."
@@ -2353,7 +2354,7 @@ export const wellnessActivities = [
     "name": "Cow",
     "sanskritName": "Bitilasana",
     "category": "Yoga",
-    "difficulty": "Intermediate",
+    "difficulty": "Beginner",
     "duration": 3,
     "benefits": [
       "Practises chest through controlled movement and posture."
@@ -2375,7 +2376,7 @@ export const wellnessActivities = [
     "equipment": [
       "Yoga Mat"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Move within a comfortable range; stop if you feel pain or dizziness."
@@ -3734,7 +3735,7 @@ export const wellnessActivities = [
       "Core"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Low",
     "recovery": false,
@@ -3748,7 +3749,7 @@ export const wellnessActivities = [
     "videoType": "mp4",
     "videoVerified": false,
     "videoSearchUrl": null,
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -3778,7 +3779,7 @@ export const wellnessActivities = [
       "Core"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -3792,7 +3793,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Single-Leg+Glute+Bridge+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4038,7 +4039,7 @@ export const wellnessActivities = [
       "Glutes"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Low",
     "recovery": false,
@@ -4052,7 +4053,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Clamshells+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4126,7 +4127,7 @@ export const wellnessActivities = [
       "Core"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -4140,7 +4141,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Knee+Push-Up+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4170,7 +4171,7 @@ export const wellnessActivities = [
       "Core"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "High",
     "recovery": false,
@@ -4184,7 +4185,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Standard+Push-Up+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4384,7 +4385,7 @@ export const wellnessActivities = [
       "Core"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Low",
     "recovery": true,
@@ -4398,7 +4399,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Pelvic+Tilt+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4426,7 +4427,7 @@ export const wellnessActivities = [
       "Core"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Low",
     "recovery": false,
@@ -4440,7 +4441,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Dead+Bug+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4470,7 +4471,7 @@ export const wellnessActivities = [
       "Glutes"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Low",
     "recovery": false,
@@ -4484,7 +4485,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Bird+Dog+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4513,7 +4514,7 @@ export const wellnessActivities = [
       "Shoulders"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -4527,7 +4528,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Knee+Plank+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4556,7 +4557,7 @@ export const wellnessActivities = [
       "Shoulders"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "High",
     "recovery": false,
@@ -4570,7 +4571,7 @@ export const wellnessActivities = [
     "videoType": "mp4",
     "videoVerified": false,
     "videoSearchUrl": null,
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4599,7 +4600,7 @@ export const wellnessActivities = [
       "Obliques"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -4613,7 +4614,7 @@ export const wellnessActivities = [
     "videoType": "mp4",
     "videoVerified": false,
     "videoSearchUrl": null,
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -4814,7 +4815,7 @@ export const wellnessActivities = [
       "Thighs"
     ],
     "equipment": [
-      "Exercise Mat",
+      "Yoga Mat",
       "Cushion"
     ],
     "intensity": "Low",
@@ -4902,7 +4903,7 @@ export const wellnessActivities = [
       "Shoulders"
     ],
     "equipment": [
-      "Exercise Mat"
+      "Yoga Mat"
     ],
     "intensity": "Low",
     "recovery": true,
@@ -4916,7 +4917,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Open+Book+Rotation+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -5047,7 +5048,7 @@ export const wellnessActivities = [
     "videoType": null,
     "videoVerified": false,
     "videoSearchUrl": "https://www.youtube.com/results?search_query=Single-Leg+Reach+Exercise+proper+form+tutorial",
-    "requiresEquipment": true,
+    "requiresEquipment": false,
     "requiresSupervision": false
   },
   {
@@ -7455,7 +7456,7 @@ export const wellnessActivities = [
       "obliques"
     ],
     "equipment": [
-      "None"
+      "Bench"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -7475,7 +7476,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you lift, inhale as you lower.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -7483,7 +7484,7 @@ export const wellnessActivities = [
     "name": "Bench Dips",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains triceps through controlled movement."
@@ -7506,7 +7507,7 @@ export const wellnessActivities = [
       "anterior deltoids"
     ],
     "equipment": [
-      "None"
+      "Bench"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -7526,7 +7527,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower down, exhale as you press upward.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -7534,7 +7535,7 @@ export const wellnessActivities = [
     "name": "Bench Pull-Up",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains lats through controlled movement."
@@ -7559,7 +7560,7 @@ export const wellnessActivities = [
       "trapezius"
     ],
     "equipment": [
-      "None"
+      "Bench and Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -7580,7 +7581,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull up, inhale as you lower down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -7721,7 +7722,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "High",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -7773,7 +7774,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -9200,7 +9201,7 @@ export const wellnessActivities = [
     "breathing": "Breathe rhythmically; exhale on exertion, inhale during lower intensity.",
     "videoSearchUrl": null,
     "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresSupervision": true
   },
   {
     "id": "exercise-drv-cardio-exercises-machine",
@@ -9330,7 +9331,7 @@ export const wellnessActivities = [
       "anterior deltoids"
     ],
     "equipment": [
-      "None"
+      "Parallel Bars"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -9350,7 +9351,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower, exhale as you press up.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -9434,7 +9435,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -9484,7 +9485,7 @@ export const wellnessActivities = [
       "forearms"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -9505,7 +9506,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale at the bottom before you pull, exhale as you lift yourself up, and inhale again as you lower under control.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -9589,7 +9590,7 @@ export const wellnessActivities = [
       "brachialis"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -9609,7 +9610,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull up, inhale as you lower down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -9617,7 +9618,7 @@ export const wellnessActivities = [
     "name": "Close-Grip Push-Up",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains triceps through controlled movement."
@@ -9695,7 +9696,7 @@ export const wellnessActivities = [
       "trapezius"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "High",
     "recovery": false,
@@ -9716,7 +9717,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull up, inhale as you lower down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": true
   },
   {
@@ -9852,7 +9853,7 @@ export const wellnessActivities = [
       "core"
     ],
     "equipment": [
-      "None"
+      "Stable Push-Up Supports"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -9873,7 +9874,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower down, exhale as you push up.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -9905,7 +9906,7 @@ export const wellnessActivities = [
       "glutes"
     ],
     "equipment": [
-      "None"
+      "Stable Support"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -9926,7 +9927,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower your heels, and exhale as you press up onto the balls of your feet.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -12941,7 +12942,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -13306,7 +13307,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -13357,7 +13358,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -13610,7 +13611,7 @@ export const wellnessActivities = [
       "lower back"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -13631,7 +13632,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you raise your knees and curl your hips up; inhale as you lower back to the hang.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -13663,7 +13664,7 @@ export const wellnessActivities = [
       "forearms"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -13683,7 +13684,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you lift legs, inhale as you lower.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -13718,7 +13719,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -13870,7 +13871,7 @@ export const wellnessActivities = [
       "obliques"
     ],
     "equipment": [
-      "None"
+      "Incline Bench"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -13890,7 +13891,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you lift hips, inhale as you lower legs.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -13921,7 +13922,7 @@ export const wellnessActivities = [
       "triceps"
     ],
     "equipment": [
-      "None"
+      "Stable Elevated Surface"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -13941,7 +13942,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower, exhale as you push up.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -13949,7 +13950,7 @@ export const wellnessActivities = [
     "name": "Inverted Row Between Chairs",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains lats through controlled movement."
@@ -13974,7 +13975,7 @@ export const wellnessActivities = [
       "posterior deltoids"
     ],
     "equipment": [
-      "None"
+      "Stable Chairs"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -13995,15 +13996,15 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull up, inhale as you lower down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresEquipment": true,
+    "requiresSupervision": true
   },
   {
     "id": "exercise-0498",
     "name": "Inverted Row With Straps",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains upper back through controlled movement."
@@ -14027,7 +14028,7 @@ export const wellnessActivities = [
       "forearms"
     ],
     "equipment": [
-      "None"
+      "Suspension Straps"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -14048,8 +14049,8 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower yourself away from the handles, and exhale as you pull your chest toward them.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresEquipment": true,
+    "requiresSupervision": true
   },
   {
     "id": "exercise-1419",
@@ -14344,9 +14345,9 @@ export const wellnessActivities = [
       "calves"
     ],
     "equipment": [
-      "None"
+      "Stable Step"
     ],
-    "intensity": "Moderate",
+    "intensity": "High",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -14364,15 +14365,15 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale during the jump, inhale as you land and reset.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresEquipment": true,
+    "requiresSupervision": true
   },
   {
     "id": "exercise-new-low-impact-jumping-jack",
     "name": "Jumping Jack",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains full body through controlled movement."
@@ -14399,7 +14400,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "High",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -14418,7 +14419,7 @@ export const wellnessActivities = [
     "breathing": "Breathe evenly throughout the movement.",
     "videoSearchUrl": null,
     "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresSupervision": true
   },
   {
     "id": "exercise-drv-kettlebell-deadlift",
@@ -14505,7 +14506,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -14688,7 +14689,7 @@ export const wellnessActivities = [
     "name": "Leg Raise Crunch",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains rectus abdominis through controlled movement."
@@ -16153,7 +16154,7 @@ export const wellnessActivities = [
     "name": "Lying Leg Raise",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains rectus abdominis through controlled movement."
@@ -16254,7 +16255,7 @@ export const wellnessActivities = [
     "name": "Lying Scissor Kick",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains hip flexors through controlled movement."
@@ -16306,7 +16307,7 @@ export const wellnessActivities = [
     "name": "Lying Straight Leg Raise",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains hip flexors through controlled movement."
@@ -16435,7 +16436,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -16486,7 +16487,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -16535,7 +16536,7 @@ export const wellnessActivities = [
       "latissimus dorsi"
     ],
     "equipment": [
-      "None"
+      "Bench"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -16555,8 +16556,8 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you extend your arms, inhale as you return.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresEquipment": true,
+    "requiresSupervision": true
   },
   {
     "id": "exercise-drv-otis-ups",
@@ -16640,7 +16641,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -16819,7 +16820,7 @@ export const wellnessActivities = [
     "name": "Pilates Hundred",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains abdominals through controlled movement."
@@ -16870,7 +16871,7 @@ export const wellnessActivities = [
     "name": "Plyometric Side Lunge Stretch",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains adductors through controlled movement."
@@ -16896,7 +16897,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "High",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -16915,7 +16916,7 @@ export const wellnessActivities = [
     "breathing": "Inhale as you prepare and exhale moving into each lunge.",
     "videoSearchUrl": null,
     "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresSupervision": true
   },
   {
     "id": "exercise-1429",
@@ -16946,7 +16947,7 @@ export const wellnessActivities = [
       "biceps brachii"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -16966,7 +16967,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull up, inhale as you lower down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -17000,7 +17001,7 @@ export const wellnessActivities = [
       "rear deltoids"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -17021,7 +17022,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull up, inhale as you lower down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -17029,7 +17030,7 @@ export const wellnessActivities = [
     "name": "Push-Up",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains pectorals through controlled movement."
@@ -17106,7 +17107,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -17155,7 +17156,7 @@ export const wellnessActivities = [
       "quadriceps"
     ],
     "equipment": [
-      "None"
+      "Stable Elevated Surface"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -17175,7 +17176,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale to prepare, exhale as you sink into the stretch.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -17309,7 +17310,7 @@ export const wellnessActivities = [
       "pectorals"
     ],
     "equipment": [
-      "None"
+      "Stable Support"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -17329,7 +17330,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Breathe deeply and steadily throughout the stretch.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -17414,7 +17415,7 @@ export const wellnessActivities = [
       "forearms"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -17434,7 +17435,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale pulling up, inhale lowering down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -17520,7 +17521,7 @@ export const wellnessActivities = [
       "trapezius"
     ],
     "equipment": [
-      "None"
+      "Gymnastic Rings"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -17541,8 +17542,8 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you pull, inhale as you lower.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
-    "requiresSupervision": false
+    "requiresEquipment": true,
+    "requiresSupervision": true
   },
   {
     "id": "exercise-drv-rotate-push-up-female",
@@ -17729,7 +17730,7 @@ export const wellnessActivities = [
       "deltoids"
     ],
     "equipment": [
-      "None"
+      "Parallel Bars"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -17750,7 +17751,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you lower into the shoulder shrug, and exhale as you press down to lift your body back up.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -17863,7 +17864,7 @@ export const wellnessActivities = [
     "name": "Seated Boat Stretch",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains adductors through controlled movement."
@@ -18042,7 +18043,7 @@ export const wellnessActivities = [
       "hamstrings"
     ],
     "equipment": [
-      "None"
+      "Stable Seat"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -18062,7 +18063,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Breathe steadily and deeply throughout the stretch.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -18457,7 +18458,7 @@ export const wellnessActivities = [
       "forearms"
     ],
     "equipment": [
-      "None"
+      "Pull-Up Bar"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -18477,7 +18478,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale pulling up, inhale lowering down.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -18562,7 +18563,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -18588,7 +18589,7 @@ export const wellnessActivities = [
     "name": "Side Plank",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains obliques through controlled movement."
@@ -18665,7 +18666,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -18847,7 +18848,7 @@ export const wellnessActivities = [
     "name": "Sit-Up",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains rectus abdominis through controlled movement."
@@ -19552,7 +19553,7 @@ export const wellnessActivities = [
       "achilles tendon"
     ],
     "equipment": [
-      "None"
+      "Stairs"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -19572,7 +19573,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you lower into the stretch, inhale as you return.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -19656,7 +19657,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -19704,7 +19705,7 @@ export const wellnessActivities = [
       "soleus"
     ],
     "equipment": [
-      "None"
+      "Bench"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -19724,7 +19725,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you relax into the stretch, inhale as you ease off.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -19911,7 +19912,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -20014,7 +20015,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
@@ -20064,7 +20065,7 @@ export const wellnessActivities = [
       "deltoids"
     ],
     "equipment": [
-      "None"
+      "Ab Wheel"
     ],
     "intensity": "High",
     "recovery": false,
@@ -20084,7 +20085,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Inhale as you roll out, exhale as you pull back in.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": true
   },
   {
@@ -20146,7 +20147,7 @@ export const wellnessActivities = [
     "name": "Straight-Leg Up Crunch",
     "sanskritName": "",
     "category": "Exercise",
-    "difficulty": "Beginner",
+    "difficulty": "Intermediate",
     "duration": 5,
     "benefits": [
       "Trains rectus abdominis through controlled movement."
@@ -20376,7 +20377,7 @@ export const wellnessActivities = [
       "hip flexors"
     ],
     "equipment": [
-      "None"
+      "Parallel Bars"
     ],
     "intensity": "Moderate",
     "recovery": false,
@@ -20397,7 +20398,7 @@ export const wellnessActivities = [
     ],
     "breathing": "Exhale as you lift your legs, then inhale as you lower them back to the start.",
     "videoSearchUrl": null,
-    "requiresEquipment": false,
+    "requiresEquipment": true,
     "requiresSupervision": false
   },
   {
@@ -20638,7 +20639,7 @@ export const wellnessActivities = [
     "equipment": [
       "None"
     ],
-    "intensity": "Moderate",
+    "intensity": "Low",
     "recovery": false,
     "precautions": [
       "Use a comfortable range and appropriate resistance. Stop if pain or dizziness occurs.",
