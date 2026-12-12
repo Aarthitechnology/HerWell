@@ -1,0 +1,2375 @@
+
+/* ========================================
+   HERWELL - HYDRATION MODULE
+======================================== */
+
+.hy-page {
+  --hy-background: #fff8fb;
+  --hy-white: #ffffff;
+  --hy-primary: #b45f8c;
+  --hy-primary-dark: #98466f;
+  --hy-primary-light: #f9edf4;
+  --hy-heading: #57364d;
+  --hy-text: #695762;
+  --hy-muted: #827681;
+  --hy-border: #f0dce7;
+  --hy-blue: #79c5e8;
+  --hy-blue-dark: #397fa5;
+  --hy-blue-light: #edf8fd;
+  --hy-success: #649b79;
+  --hy-success-light: #edf8f0;
+  --hy-danger: #bd5265;
+  --hy-danger-light: #fff0f2;
+  --hy-shadow: 0 4px 18px rgba(87, 54, 77, 0.06);
+
+  min-height: 100vh;
+  width: 100%;
+  background: var(--hy-background);
+  color: var(--hy-text);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.5;
+}
+
+.hy-page,
+.hy-page * {
+  box-sizing: border-box;
+}
+
+.hy-page button,
+.hy-page input,
+.hy-page select,
+.hy-page textarea {
+  font: inherit;
+}
+
+.hy-page button {
+  cursor: pointer;
+}
+
+.hy-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.hy-page button:focus-visible,
+.hy-page input:focus-visible,
+.hy-page select:focus-visible,
+.hy-page textarea:focus-visible {
+  outline: 3px solid rgba(180, 95, 140, 0.35);
+  outline-offset: 3px;
+}
+
+.hy-page h1,
+.hy-page h2,
+.hy-page h3,
+.hy-page h4,
+.hy-page p {
+  margin: 0;
+}
+
+.hy-page h1,
+.hy-page h2,
+.hy-page h3,
+.hy-page h4 {
+  color: var(--hy-heading);
+}
+
+/* ========================================
+   MAIN CONTAINER
+======================================== */
+
+.hy-main {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 36px 24px 24px;
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.hy-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.hy-header > div {
+  min-width: 0;
+}
+
+.hy-eyebrow {
+  display: inline-block;
+  color: var(--hy-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.hy-header h1 {
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.hy-description {
+  color: var(--hy-muted);
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 650px;
+}
+
+.hy-back-btn {
+  flex-shrink: 0;
+  padding: 11px 18px;
+  border: 1px solid var(--hy-border);
+  border-radius: 10px;
+  background: var(--hy-white);
+  color: var(--hy-primary);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.hy-back-btn:hover {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-primary);
+}
+
+/* ========================================
+   PREVIEW NOTICE
+======================================== */
+
+.hy-preview-notice {
+  padding: 13px 16px;
+  margin-bottom: 22px;
+  background: #fff8e8;
+  border: 1px solid #f0dfb7;
+  border-left: 4px solid #d6aa54;
+  border-radius: 10px;
+  color: #82652f;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ========================================
+   STATUS MESSAGES
+======================================== */
+
+.hy-error,
+.hy-success {
+  padding: 13px 16px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hy-error {
+  background: var(--hy-danger-light);
+  color: #a33c50;
+  border: 1px solid #f1c8d0;
+}
+
+.hy-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--hy-success-light);
+  color: #39704c;
+  border: 1px solid #cce5d4;
+}
+
+.hy-success button {
+  border: none;
+  background: transparent;
+  color: #39704c;
+  font-size: 23px;
+  line-height: 1;
+  padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+/* ========================================
+   SUMMARY CARDS
+======================================== */
+
+.hy-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.hy-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 20px 16px;
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  border-radius: 15px;
+  box-shadow: var(--hy-shadow);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.hy-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(87, 54, 77, 0.09);
+}
+
+.hy-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: var(--hy-primary-light);
+  font-size: 25px;
+}
+
+.hy-stat-card:nth-child(2) .hy-stat-icon,
+.hy-stat-card:nth-child(3) .hy-stat-icon {
+  background: var(--hy-blue-light);
+}
+
+.hy-stat-card > div {
+  min-width: 0;
+}
+
+.hy-stat-card p {
+  color: var(--hy-muted);
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.hy-stat-card h2 {
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.3;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   TABS
+======================================== */
+
+.hy-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 24px;
+  background: #f5e5ee;
+  border: 1px solid var(--hy-border);
+  border-radius: 13px;
+}
+
+.hy-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--hy-muted);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s, color 0.2s;
+}
+
+.hy-tab:hover {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--hy-primary);
+}
+
+.hy-tab.active {
+  background: var(--hy-white);
+  color: var(--hy-primary);
+  border-color: rgba(180, 95, 140, 0.08);
+  box-shadow: 0 2px 8px rgba(87, 54, 77, 0.07);
+}
+
+.hy-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: hy-fade-in 0.3s ease;
+}
+
+@keyframes hy-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   SECTION CARDS
+======================================== */
+
+.hy-section-card {
+  min-width: 0;
+  padding: 26px;
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  border-radius: 17px;
+  box-shadow: var(--hy-shadow);
+}
+
+.hy-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.hy-section-heading > div {
+  min-width: 0;
+}
+
+.hy-section-heading h2 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin-bottom: 5px;
+}
+
+.hy-section-heading p {
+  font-size: 13px;
+  color: var(--hy-muted);
+  line-height: 1.6;
+}
+
+/* ========================================
+   COMMON BUTTONS
+======================================== */
+
+.hy-primary-btn,
+.hy-outline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 11px 18px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.5;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.hy-primary-btn {
+  background: var(--hy-primary);
+  border: 1px solid var(--hy-primary);
+  color: var(--hy-white);
+}
+
+.hy-primary-btn:hover {
+  background: var(--hy-primary-dark);
+  border-color: var(--hy-primary-dark);
+  box-shadow: 0 4px 12px rgba(180, 95, 140, 0.2);
+}
+
+.hy-primary-btn:active,
+.hy-outline-btn:active {
+  transform: scale(0.98);
+}
+
+.hy-outline-btn {
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  color: var(--hy-primary);
+}
+
+.hy-outline-btn:hover {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-primary);
+}
+
+.hy-full-btn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px 20px;
+}
+
+/* ========================================
+   DAILY HYDRATION OVERVIEW
+======================================== */
+
+.hy-hydration-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  padding: 12px 20px 24px;
+}
+
+.hy-glass-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+  padding: 12px 0;
+}
+
+/* ========================================
+   ANIMATED WATER GLASS
+======================================== */
+
+.hy-glass {
+  position: relative;
+  isolation: isolate;
+  width: 180px;
+  height: 240px;
+  max-width: 100%;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    #f8fcff,
+    #eaf6fc
+  );
+  border: 3px solid #9bc9df;
+  border-top: 5px solid #9bc9df;
+  border-radius: 12px 12px 34px 34px;
+  box-shadow:
+    inset 0 0 18px rgba(121, 197, 232, 0.1),
+    0 10px 25px rgba(57, 127, 165, 0.12);
+  margin-bottom: 22px;
+}
+
+/* Glass reflection */
+
+.hy-glass::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 20px;
+  left: 12px;
+  width: 8px;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 20px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Dynamic water level */
+
+.hy-water-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    #a6def3 0%,
+    #79c5e8 50%,
+    #5baed7 100%
+  );
+  transition: height 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animated water waves */
+
+.hy-wave {
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 200%;
+  height: 24px;
+  border-radius: 45%;
+  pointer-events: none;
+}
+
+.hy-wave-one {
+  background: rgba(255, 255, 255, 0.35);
+  animation: hy-wave-motion 4s ease-in-out infinite;
+}
+
+.hy-wave-two {
+  top: 5px;
+  background: rgba(75, 166, 211, 0.22);
+  animation: hy-wave-motion 6s ease-in-out infinite reverse;
+}
+
+@keyframes hy-wave-motion {
+  0%,
+  100% {
+    transform: translateX(-12%) rotate(-3deg);
+  }
+
+  50% {
+    transform: translateX(12%) rotate(3deg);
+  }
+}
+
+/* Glass measurement markings */
+
+.hy-glass-markings {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  bottom: 24%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hy-glass-markings span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #39718d;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.hy-glass-markings span::after {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 1px;
+  background: #5c94b0;
+}
+
+/* Center percentage label */
+
+.hy-glass-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  padding: 10px 30px 10px 12px;
+  pointer-events: none;
+}
+
+.hy-glass-label strong {
+  color: #245875;
+  font-size: 35px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
+}
+
+.hy-glass-label span {
+  color: #285d79;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.hy-glass-container h3 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.hy-glass-container > p {
+  color: var(--hy-muted);
+  font-size: 13px;
+}
+
+/* ========================================
+   WATER AND BEVERAGE BREAKDOWN
+======================================== */
+
+.hy-intake-breakdown {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 13px;
+}
+
+.hy-intake-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px;
+  background: var(--hy-blue-light);
+  border: 1px solid #d9edf7;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.hy-intake-card:nth-child(2),
+.hy-intake-card:nth-child(4) {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-border);
+}
+
+.hy-intake-card > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 25px;
+}
+
+.hy-intake-card > div {
+  min-width: 0;
+}
+
+.hy-intake-card p {
+  font-size: 12px;
+  color: var(--hy-muted);
+  margin-bottom: 4px;
+}
+
+.hy-intake-card h3 {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   PROGRESS BAR
+======================================== */
+
+.hy-progress-track {
+  position: relative;
+  width: 100%;
+  height: 13px;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #edf1f4;
+}
+
+.hy-progress-fill {
+  height: 100%;
+  border-radius: 30px;
+  background: linear-gradient(
+    90deg,
+    #a2d9f1,
+    #67b8df
+  );
+  transition: width 0.6s ease;
+}
+
+.hy-goal-achieved {
+  margin-top: 17px;
+  padding: 13px 16px;
+  background: var(--hy-success-light);
+  border: 1px solid #cce5d4;
+  border-radius: 10px;
+  color: #39704c;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ========================================
+   QUICK ADD WATER
+======================================== */
+
+.hy-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hy-quick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 145px;
+  padding: 20px 12px;
+  background: #f8fcff;
+  border: 1px solid #d8ebf6;
+  border-radius: 13px;
+  color: var(--hy-heading);
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.hy-quick-card:hover {
+  background: #eaf7fd;
+  border-color: var(--hy-blue);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 15px rgba(57, 127, 165, 0.1);
+}
+
+.hy-quick-card:active {
+  transform: scale(0.97);
+}
+
+.hy-quick-icon {
+  font-size: 36px;
+  line-height: 1.3;
+}
+
+.hy-quick-card strong {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.hy-quick-card > span:last-child {
+  color: var(--hy-blue-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ========================================
+   BEVERAGE CARDS
+======================================== */
+
+.hy-beverage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hy-beverage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 110px;
+  padding: 18px 12px;
+  border: 1px solid var(--hy-border);
+  border-radius: 12px;
+  background: #fffafd;
+  color: var(--hy-heading);
+  text-align: center;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.hy-beverage-card:hover {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-primary);
+  transform: translateY(-3px);
+}
+
+.hy-beverage-card:active {
+  transform: scale(0.98);
+}
+
+.hy-beverage-card > span {
+  font-size: 32px;
+  line-height: 1.3;
+}
+
+.hy-beverage-card strong {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   HYDRATION INSIGHTS
+======================================== */
+
+.hy-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.hy-insight-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+  padding: 18px;
+  background: #f7fbfe;
+  border: 1px solid #dfedf5;
+  border-radius: 12px;
+}
+
+.hy-insight-card > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--hy-white);
+  font-size: 24px;
+}
+
+.hy-insight-card > div {
+  min-width: 0;
+}
+
+.hy-insight-card h3 {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.hy-insight-card p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--hy-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   WELLNESS GUIDANCE
+======================================== */
+
+.hy-guidance-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hy-guidance-card {
+  min-width: 0;
+  padding: 22px;
+  background: #fff8fb;
+  border: 1px solid var(--hy-border);
+  border-radius: 13px;
+}
+
+.hy-guidance-card:first-child {
+  background: #f5fbf7;
+  border-color: #dcece1;
+}
+
+.hy-guidance-card > span {
+  display: block;
+  font-size: 33px;
+  margin-bottom: 12px;
+}
+
+.hy-guidance-card h3 {
+  font-size: 17px;
+  margin-bottom: 9px;
+}
+
+.hy-guidance-card p {
+  color: var(--hy-text);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.hy-guidance-card small {
+  display: block;
+  margin-top: 13px;
+  color: var(--hy-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   HYDRATION REMINDERS
+======================================== */
+
+.hy-reminder-summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  background: #fff8fb;
+  border: 1px solid var(--hy-border);
+  border-radius: 12px;
+}
+
+.hy-reminder-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 15px;
+  background: var(--hy-white);
+  font-size: 30px;
+}
+
+.hy-reminder-summary > div {
+  min-width: 0;
+}
+
+.hy-reminder-summary h3 {
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.hy-reminder-summary p {
+  color: var(--hy-text);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.hy-reminder-summary small {
+  display: block;
+  margin-top: 7px;
+  color: var(--hy-muted);
+  font-size: 11px;
+}
+
+/* ========================================
+   EMPTY STATES
+======================================== */
+
+.hy-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 175px;
+  padding: 30px 20px;
+  background: #fcfafc;
+  border: 1px dashed var(--hy-border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.hy-empty-state > span {
+  font-size: 40px;
+  margin-bottom: 3px;
+  line-height: 1.3;
+}
+
+.hy-empty-state h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hy-empty-state p {
+  max-width: 420px;
+  color: var(--hy-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ========================================
+   DRINK RECORDS
+======================================== */
+
+.hy-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hy-log-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 15px;
+  background: #fffafd;
+  border: 1px solid var(--hy-border);
+  border-radius: 11px;
+  transition: background 0.2s;
+}
+
+.hy-log-item:hover {
+  background: #fdf5fa;
+}
+
+.hy-log-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 45px;
+  height: 45px;
+  border-radius: 11px;
+  background: var(--hy-blue-light);
+  font-size: 25px;
+}
+
+.hy-log-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hy-log-info h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.hy-log-info p {
+  font-size: 12px;
+  color: var(--hy-muted);
+}
+
+.hy-log-info .hy-log-notes {
+  margin-top: 5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hy-log-amount {
+  flex-shrink: 0;
+  color: var(--hy-blue-dark);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.hy-log-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.hy-edit-btn,
+.hy-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  border-radius: 8px;
+  font-size: 15px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.hy-edit-btn:hover {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-primary);
+}
+
+.hy-delete-btn:hover {
+  background: var(--hy-danger-light);
+  border-color: #e4a0ad;
+}
+
+/* ========================================
+   ANALYTICS PERIOD SELECTOR
+======================================== */
+
+.hy-period-select {
+  min-width: 140px;
+  padding: 10px 13px;
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  border-radius: 9px;
+  color: var(--hy-heading);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* ========================================
+   ANALYTICS SUMMARY
+======================================== */
+
+.hy-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.hy-analytics-card {
+  min-width: 0;
+  padding: 20px 15px;
+  background: #fff8fb;
+  border: 1px solid var(--hy-border);
+  border-radius: 13px;
+  text-align: center;
+}
+
+.hy-analytics-card:nth-child(odd) {
+  background: #f5fbfe;
+  border-color: #deedf5;
+}
+
+.hy-analytics-card > span {
+  display: block;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.hy-analytics-card p {
+  color: var(--hy-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-bottom: 7px;
+}
+
+.hy-analytics-card h3 {
+  font-size: 23px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   DAILY INTAKE CHART
+======================================== */
+
+.hy-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.hy-chart-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--hy-muted);
+  font-size: 12px;
+}
+
+.hy-legend-water,
+.hy-legend-goal {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+
+.hy-legend-water {
+  background: var(--hy-blue);
+}
+
+.hy-legend-goal {
+  background: #d7a3c0;
+}
+
+.hy-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.hy-chart-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) 85px;
+  align-items: center;
+  gap: 14px;
+}
+
+.hy-chart-date {
+  color: var(--hy-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hy-chart-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hy-chart-track {
+  width: 100%;
+  height: 11px;
+  overflow: hidden;
+  background: #f1f3f5;
+  border-radius: 20px;
+}
+
+.hy-chart-intake,
+.hy-chart-goal {
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.5s ease;
+}
+
+.hy-chart-intake {
+  background: linear-gradient(
+    90deg,
+    #a6dcf2,
+    #68b9df
+  );
+}
+
+.hy-chart-goal {
+  background: linear-gradient(
+    90deg,
+    #edd0e1,
+    #d7a3c0
+  );
+}
+
+.hy-chart-value {
+  color: var(--hy-muted);
+  font-size: 12px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ========================================
+   FLUID INTAKE BREAKDOWN
+======================================== */
+
+.hy-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.hy-breakdown-card {
+  min-width: 0;
+  padding: 24px 16px;
+  background: var(--hy-blue-light);
+  border: 1px solid #d8ebf5;
+  border-radius: 13px;
+  text-align: center;
+}
+
+.hy-breakdown-card:nth-child(2) {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-border);
+}
+
+.hy-breakdown-card > span {
+  display: block;
+  font-size: 35px;
+  margin-bottom: 10px;
+}
+
+.hy-breakdown-card h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.hy-breakdown-card strong {
+  display: block;
+  color: var(--hy-heading);
+  font-size: 26px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hy-breakdown-card p {
+  color: var(--hy-muted);
+  font-size: 12px;
+  margin-top: 7px;
+}
+
+/* ========================================
+   BEVERAGE BREAKDOWN CHART
+======================================== */
+
+.hy-beverage-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hy-beverage-chart-row {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.hy-beverage-chart-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.hy-beverage-chart-label > span {
+  min-width: 0;
+  color: var(--hy-text);
+  overflow-wrap: anywhere;
+}
+
+.hy-beverage-chart-label strong {
+  flex-shrink: 0;
+  color: var(--hy-heading);
+}
+
+.hy-beverage-chart-row:nth-child(even)
+.hy-progress-fill {
+  background: linear-gradient(
+    90deg,
+    #e7c2d8,
+    #c38aab
+  );
+}
+
+/* ========================================
+   HISTORY FILTER
+======================================== */
+
+.hy-history-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px;
+  margin-bottom: 22px;
+  background: #fff8fb;
+  border: 1px solid var(--hy-border);
+  border-radius: 11px;
+}
+
+.hy-history-filter label {
+  color: var(--hy-heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hy-history-filter input {
+  min-width: 0;
+  padding: 10px 13px;
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  border-radius: 8px;
+  color: var(--hy-text);
+  font-size: 13px;
+}
+
+/* ========================================
+   HISTORY CARDS
+======================================== */
+
+.hy-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hy-history-card {
+  min-width: 0;
+  padding: 20px;
+  background: #fcfafc;
+  border: 1px solid var(--hy-border);
+  border-radius: 13px;
+}
+
+.hy-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 15px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--hy-border);
+}
+
+.hy-history-heading h3 {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+
+.hy-history-heading p {
+  color: var(--hy-muted);
+  font-size: 12px;
+}
+
+.hy-history-heading > strong {
+  flex-shrink: 0;
+  color: var(--hy-blue-dark);
+  font-size: 19px;
+}
+
+.hy-history-goal {
+  margin-bottom: 14px;
+  padding: 10px 13px;
+  background: var(--hy-blue-light);
+  border: 1px solid #dceef6;
+  border-radius: 8px;
+  color: var(--hy-blue-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ========================================
+   FOOTNOTES AND DISCLAIMER
+======================================== */
+
+.hy-footnote {
+  margin-top: 18px !important;
+  color: var(--hy-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.hy-footer {
+  margin-top: 25px;
+  padding: 18px 14px;
+  border-top: 1px solid var(--hy-border);
+  text-align: center;
+}
+
+.hy-footer p {
+  max-width: 850px;
+  margin: 0 auto;
+  color: var(--hy-muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+/* ========================================
+   MODAL OVERLAY
+======================================== */
+
+.hy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgba(45, 28, 40, 0.48);
+  backdrop-filter: blur(3px);
+  animation: hy-overlay-in 0.2s ease;
+}
+
+@keyframes hy-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ========================================
+   MODAL CONTAINER
+======================================== */
+
+.hy-modal {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px;
+  background: var(--hy-white);
+  border: 1px solid var(--hy-border);
+  border-radius: 18px;
+  box-shadow: 0 18px 60px rgba(45, 28, 40, 0.2);
+  animation: hy-modal-in 0.25s ease;
+  scrollbar-width: thin;
+  scrollbar-color: #d8b6ca transparent;
+}
+
+@keyframes hy-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hy-modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--hy-border);
+}
+
+.hy-modal-heading h2 {
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+.hy-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--hy-primary-light);
+  border: none;
+  border-radius: 50%;
+  color: var(--hy-primary);
+  font-size: 25px;
+  line-height: 1;
+  transition: background 0.2s;
+}
+
+.hy-close-btn:hover {
+  background: #efd6e5;
+}
+
+/* ========================================
+   MODAL FORMS
+======================================== */
+
+.hy-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hy-form .hy-error {
+  margin-bottom: 0;
+}
+
+.hy-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hy-form-group > label {
+  color: var(--hy-heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hy-form-group input,
+.hy-form-group select,
+.hy-form-group textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  background: #fffafd;
+  border: 1px solid var(--hy-border);
+  border-radius: 9px;
+  color: var(--hy-text);
+  font-size: 14px;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.hy-form-group input,
+.hy-form-group select {
+  min-height: 45px;
+}
+
+.hy-form-group input:focus,
+.hy-form-group select:focus,
+.hy-form-group textarea:focus {
+  background: var(--hy-white);
+  border-color: var(--hy-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(180, 95, 140, 0.1);
+}
+
+.hy-form-group input::placeholder,
+.hy-form-group textarea::placeholder {
+  color: #a69aa3;
+  font-size: 13px;
+}
+
+.hy-form-group textarea {
+  min-height: 85px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.hy-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* ========================================
+   QUICK AMOUNT BUTTONS IN MODAL
+======================================== */
+
+.hy-form-quick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hy-amount-btn {
+  padding: 9px 5px;
+  background: var(--hy-blue-light);
+  border: 1px solid #d8ebf5;
+  border-radius: 8px;
+  color: var(--hy-blue-dark);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.hy-amount-btn:hover {
+  border-color: var(--hy-blue);
+  background: #dff2fb;
+}
+
+.hy-amount-btn.selected {
+  background: #397fa5;
+  border-color: #397fa5;
+  color: var(--hy-white);
+}
+
+/* ========================================
+   GOAL MODE RADIO CARDS
+======================================== */
+
+.hy-radio-card,
+.hy-checkbox-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px;
+  background: #fffafd;
+  border: 1px solid var(--hy-border);
+  border-radius: 11px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.hy-radio-card:hover,
+.hy-checkbox-card:hover {
+  background: var(--hy-primary-light);
+  border-color: #d7a3c0;
+}
+
+.hy-radio-card:has(input:checked),
+.hy-checkbox-card:has(input:checked) {
+  background: var(--hy-primary-light);
+  border-color: var(--hy-primary);
+}
+
+.hy-radio-card input,
+.hy-checkbox-card input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--hy-primary);
+  cursor: pointer;
+}
+
+.hy-radio-card > div,
+.hy-checkbox-card > div {
+  min-width: 0;
+}
+
+.hy-radio-card strong,
+.hy-checkbox-card strong {
+  display: block;
+  color: var(--hy-heading);
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.hy-radio-card p,
+.hy-checkbox-card p {
+  color: var(--hy-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   SUGGESTED GOAL DISPLAY
+======================================== */
+
+.hy-suggested-goal {
+  padding: 24px 18px;
+  background: var(--hy-blue-light);
+  border: 1px solid #d8ebf5;
+  border-radius: 13px;
+  text-align: center;
+}
+
+.hy-suggested-goal > span {
+  display: block;
+  font-size: 38px;
+  margin-bottom: 8px;
+}
+
+.hy-suggested-goal p {
+  color: var(--hy-muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.hy-suggested-goal h2 {
+  color: var(--hy-blue-dark);
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.hy-suggested-goal small {
+  display: block;
+  color: var(--hy-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ========================================
+   WARNING MESSAGES
+======================================== */
+
+.hy-warning {
+  padding: 13px 15px;
+  background: #fff8e8;
+  border: 1px solid #f0dfb7;
+  border-left: 3px solid #d6aa54;
+  border-radius: 8px;
+  color: #82652f;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* ========================================
+   MODAL ACTION BUTTONS
+======================================== */
+
+.hy-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 17px;
+  border-top: 1px solid var(--hy-border);
+}
+
+.hy-modal-actions .hy-primary-btn,
+.hy-modal-actions .hy-outline-btn {
+  min-width: 105px;
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - SMALL DESKTOP
+======================================== */
+
+@media (max-width: 1100px) {
+  .hy-main {
+    padding: 30px 22px 20px;
+  }
+
+  .hy-stats {
+    gap: 12px;
+  }
+
+  .hy-stat-card {
+    padding: 17px 12px;
+    gap: 10px;
+  }
+
+  .hy-stat-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 23px;
+  }
+
+  .hy-hydration-overview {
+    gap: 28px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - TABLET
+======================================== */
+
+@media (max-width: 900px) {
+  .hy-header h1 {
+    font-size: 31px;
+  }
+
+  .hy-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .hy-stat-card {
+    padding: 19px;
+    min-height: 100px;
+  }
+
+  .hy-stat-card h2 {
+    font-size: 23px;
+  }
+
+  .hy-section-card {
+    padding: 22px;
+  }
+
+  .hy-hydration-overview {
+    gap: 25px;
+  }
+
+  .hy-intake-card {
+    padding: 14px;
+    gap: 11px;
+  }
+
+  .hy-intake-card h3 {
+    font-size: 19px;
+  }
+
+  .hy-quick-grid {
+    gap: 12px;
+  }
+
+  .hy-analytics-card h3 {
+    font-size: 21px;
+  }
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - SMALL TABLET
+======================================== */
+
+@media (max-width: 768px) {
+  .hy-main {
+    padding: 24px 18px 18px;
+  }
+
+  .hy-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hy-header h1 {
+    font-size: 30px;
+  }
+
+  .hy-back-btn {
+    align-self: flex-start;
+  }
+
+  .hy-hydration-overview {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 0 0 24px;
+  }
+
+  .hy-intake-breakdown {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .hy-insight-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hy-analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hy-guidance-card {
+    padding: 18px;
+  }
+
+  .hy-glass {
+    width: 170px;
+    height: 225px;
+  }
+
+  .hy-quick-card {
+    min-height: 125px;
+  }
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - MOBILE
+======================================== */
+
+@media (max-width: 600px) {
+  .hy-main {
+    padding: 22px 14px 16px;
+  }
+
+  .hy-header {
+    margin-bottom: 20px;
+  }
+
+  .hy-header h1 {
+    font-size: 27px;
+  }
+
+  .hy-eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+  }
+
+  .hy-description {
+    font-size: 13px;
+  }
+
+  .hy-preview-notice {
+    font-size: 11px;
+    padding: 12px;
+  }
+
+  .hy-stats {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .hy-stat-card {
+    padding: 14px 11px;
+    gap: 10px;
+    min-height: 90px;
+    border-radius: 12px;
+  }
+
+  .hy-stat-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    font-size: 20px;
+  }
+
+  .hy-stat-card p {
+    font-size: 11px;
+  }
+
+  .hy-stat-card h2 {
+    font-size: 18px;
+  }
+
+  .hy-tabs {
+    gap: 4px;
+    padding: 5px;
+    margin-bottom: 18px;
+  }
+
+  .hy-tab {
+    padding: 11px 5px;
+    font-size: 12px;
+  }
+
+  .hy-tab-content {
+    gap: 17px;
+  }
+
+  .hy-section-card {
+    padding: 18px 15px;
+    border-radius: 14px;
+  }
+
+  .hy-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .hy-section-heading h2 {
+    font-size: 19px;
+  }
+
+  .hy-section-heading p {
+    font-size: 12px;
+  }
+
+  .hy-primary-btn,
+  .hy-outline-btn {
+    font-size: 12px;
+    padding: 10px 15px;
+  }
+
+  .hy-glass {
+    width: 155px;
+    height: 215px;
+  }
+
+  .hy-glass-label strong {
+    font-size: 30px;
+  }
+
+  .hy-glass-label span {
+    font-size: 12px;
+  }
+
+  .hy-glass-container h3 {
+    font-size: 18px;
+  }
+
+  .hy-intake-breakdown {
+    gap: 10px;
+  }
+
+  .hy-intake-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+    padding: 13px;
+  }
+
+  .hy-intake-card > span {
+    width: 37px;
+    height: 37px;
+    font-size: 21px;
+  }
+
+  .hy-intake-card p {
+    font-size: 11px;
+  }
+
+  .hy-intake-card h3 {
+    font-size: 18px;
+  }
+
+  .hy-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .hy-quick-card {
+    min-height: 115px;
+    padding: 15px 10px;
+  }
+
+  .hy-quick-icon {
+    font-size: 30px;
+  }
+
+  .hy-quick-card strong {
+    font-size: 18px;
+  }
+
+  .hy-beverage-grid {
+    gap: 9px;
+  }
+
+  .hy-beverage-card {
+    min-height: 100px;
+    padding: 13px 7px;
+    gap: 8px;
+  }
+
+  .hy-beverage-card > span {
+    font-size: 27px;
+  }
+
+  .hy-beverage-card strong {
+    font-size: 11px;
+  }
+
+  .hy-insight-card {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .hy-insight-card > span {
+    width: 36px;
+    height: 36px;
+    font-size: 21px;
+  }
+
+  .hy-guidance-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .hy-reminder-summary {
+    padding: 15px;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .hy-reminder-icon {
+    width: 43px;
+    height: 43px;
+    font-size: 24px;
+  }
+
+  .hy-reminder-summary h3 {
+    font-size: 14px;
+  }
+
+  .hy-log-item {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .hy-log-icon {
+    width: 37px;
+    height: 37px;
+    font-size: 21px;
+  }
+
+  .hy-log-info h4 {
+    font-size: 13px;
+  }
+
+  .hy-log-amount {
+    font-size: 13px;
+  }
+
+  .hy-log-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+
+  .hy-edit-btn,
+  .hy-delete-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hy-analytics-grid {
+    gap: 10px;
+  }
+
+  .hy-analytics-card {
+    padding: 16px 10px;
+  }
+
+  .hy-analytics-card h3 {
+    font-size: 20px;
+  }
+
+  .hy-analytics-card p {
+    font-size: 11px;
+  }
+
+  .hy-chart-legend {
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .hy-chart-legend > span {
+    font-size: 11px;
+  }
+
+  .hy-chart-row {
+    grid-template-columns: 47px minmax(0, 1fr) 58px;
+    gap: 8px;
+  }
+
+  .hy-chart-date,
+  .hy-chart-value {
+    font-size: 10px;
+  }
+
+  .hy-chart-track {
+    height: 9px;
+  }
+
+  .hy-breakdown-grid {
+    gap: 10px;
+  }
+
+  .hy-breakdown-card {
+    padding: 18px 10px;
+  }
+
+  .hy-breakdown-card h3 {
+    font-size: 13px;
+  }
+
+  .hy-breakdown-card strong {
+    font-size: 21px;
+  }
+
+  .hy-breakdown-card p {
+    font-size: 11px;
+  }
+
+  .hy-history-filter {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .hy-history-filter label {
+    width: 100%;
+  }
+
+  .hy-history-filter input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .hy-history-card {
+    padding: 13px;
+  }
+
+  .hy-history-heading h3 {
+    font-size: 14px;
+  }
+
+  .hy-history-heading > strong {
+    font-size: 16px;
+  }
+
+  .hy-overlay {
+    padding: 14px;
+  }
+
+  .hy-modal {
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+    padding: 20px;
+    border-radius: 15px;
+  }
+
+  .hy-modal-heading h2 {
+    font-size: 18px;
+  }
+
+  .hy-form {
+    gap: 15px;
+  }
+
+  .hy-form-group input,
+  .hy-form-group select,
+  .hy-form-group textarea {
+    font-size: 16px;
+  }
+
+  .hy-form-row {
+    gap: 10px;
+  }
+
+  .hy-modal-actions {
+    gap: 10px;
+  }
+
+  .hy-modal-actions > button {
+    flex: 1;
+    min-width: 0 !important;
+  }
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - SMALL MOBILE
+======================================== */
+
+@media (max-width: 380px) {
+  .hy-main {
+    padding: 18px 10px 14px;
+  }
+
+  .hy-header h1 {
+    font-size: 25px;
+  }
+
+  .hy-stat-card {
+    padding: 12px 10px;
+    gap: 8px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .hy-stat-card h2 {
+    font-size: 17px;
+  }
+
+  .hy-section-card {
+    padding: 15px 12px;
+  }
+
+  .hy-beverage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hy-intake-card h3 {
+    font-size: 17px;
+  }
+
+  .hy-analytics-card h3 {
+    font-size: 18px;
+  }
+
+  .hy-breakdown-card strong {
+    font-size: 19px;
+  }
+
+  .hy-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hy-form-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hy-modal {
+    padding: 17px;
+  }
+
+  .hy-history-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+/* ========================================
+   ACCESSIBILITY - REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .hy-page *,
+  .hy-page *::before,
+  .hy-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hy-stat-card:hover,
+  .hy-quick-card:hover,
+  .hy-beverage-card:hover {
+    transform: none;
+  }
+}
+
+/* ========================================
+   END OF HYDRATION CSS
+======================================== */

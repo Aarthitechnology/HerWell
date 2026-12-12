@@ -1,0 +1,3032 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth, db } from "../services/firebase";
+
+import {
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  Timestamp,
+  serverTimestamp,
+} from "firebase/firestore";
+
+import "./Hydration.css";
+
+// ========================================
+// BEVERAGE TYPES
+// ========================================
+
+const BEVERAGES = [
+  { id: "water", name: "Water", icon: "💧" },
+  { id: "milk", name: "Milk", icon: "🥛" },
+  { id: "buttermilk", name: "Buttermilk", icon: "🥛" },
+  { id: "coconutWater", name: "Coconut Water", icon: "🥥" },
+  { id: "tea", name: "Tea", icon: "🍵" },
+  { id: "coffee", name: "Coffee", icon: "☕" },
+  { id: "fruitJuice", name: "Fruit Juice", icon: "🧃" },
+  { id: "infusedWater", name: "Infused Water", icon: "🌿" },
+  { id: "smoothie", name: "Smoothie", icon: "🥤" },
+  { id: "other", name: "Other Non-Alcoholic Drink", icon: "🥤" },
+];
+
+const QUICK_AMOUNTS = [150, 250, 500, 750];
+
+const MIN_DRINK_AMOUNT = 1;
+const MAX_DRINK_AMOUNT = 5000;
+const MAX_NOTES_LENGTH = 300;
+
+// Temporary UI preview value.
+// The verified recommendation algorithm will replace this.
+
+const PREVIEW_GOAL = 2000;
+
+// ========================================
+// HELPER FUNCTIONS
+// ========================================
+
+function getDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function getCurrentTime(date = new Date()) {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function formatDate(date) {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(
+    "en-IN",
+    {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  );
+}
+
+function formatTime(time) {
+  const [hours, minutes] = time.split(":").map(Number);
+
+  const period = hours >= 12 ? "PM" : "AM";
+  const displayHours = hours % 12 || 12;
+
+  return `${displayHours}:${String(minutes).padStart(
+    2,
+    "0"
+  )} ${period}`;
+}
+
+function getBeverage(type) {
+  return (
+    BEVERAGES.find((item) => item.id === type) ||
+    BEVERAGES[BEVERAGES.length - 1]
+  );
+}
+
+function getPreviousDate(date, days) {
+  const result = new Date(`${date}T12:00:00`);
+
+  result.setDate(result.getDate() - days);
+
+  return getDateKey(result);
+}
+
+function createEmptyForm() {
+  const now = new Date();
+  return {
+    beverageType: "water",
+    amountMl: "",
+    date: getDateKey(now),
+    time: getCurrentTime(now),
+    notes: "",
+  };
+}
+
+// ========================================
+// DRINK INPUT VALIDATION
+// ========================================
+
+function validateDrinkInput(input) {
+  const beverage = BEVERAGES.find((item) => item.id === input.beverageType);
+  if (!beverage) {
+    return { valid: false, error: "Select a valid beverage." };
+  }
+  const rawAmount = String(input.amountMl ?? "").trim();
+  if (!/^\d+$/.test(rawAmount)) {
+    return { valid: false, error: "Enter a valid positive whole number in ml." };
+  }
+  const amount = Number(rawAmount);
+  if (!Number.isSafeInteger(amount) || amount < MIN_DRINK_AMOUNT || amount > MAX_DRINK_AMOUNT) {
+    return { valid: false, error: "Enter a quantity between 1 and 5,000 ml." };
+  }
+  if (typeof input.date !== "string" || typeof input.time !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) {
+    return { valid: false, error: "Select a valid date and time." };
+  }
+  const consumedAt = new Date(`${input.date}T${input.time}:00`);
+  if (Number.isNaN(consumedAt.getTime()) || getDateKey(consumedAt) !== input.date || getCurrentTime(consumedAt) !== input.time) {
+    return { valid: false, error: "Select a valid consumption date and time." };
+  }
+  if (consumedAt.getTime() > Date.now()) {
+    return { valid: false, error: "Consumption date and time cannot be in the future." };
+  }
+  if (typeof input.notes !== "string" || input.notes.length > MAX_NOTES_LENGTH) {
+    return { valid: false, error: "Notes cannot exceed 300 characters." };
+  }
+  return { valid: true, beverage, amount, consumedAt, notes: input.notes.trim() };
+}
+
+// ========================================
+// MAIN COMPONENT
+// ========================================
+
+export default function Hydration() {
+  const navigate = useNavigate();
+
+  const [today, setToday] = useState(getDateKey);
+
+  // ======================================
+  // STATE
+  // ======================================
+
+  // ======================================
+// AUTHENTICATION STATE
+// ======================================
+
+const [uid, setUid] = useState(null);
+
+const [authLoading, setAuthLoading] = useState(true);
+
+const [authError, setAuthError] = useState("");
+
+// ======================================
+// HYDRATION STATE
+// ======================================
+
+const [activeTab, setActiveTab] = useState("today");
+
+const [logs, setLogs] = useState([]);
+
+// ======================================
+// FIRESTORE STATE
+// ======================================
+
+const [logsLoading, setLogsLoading] = useState(true);
+
+const [logsError, setLogsError] = useState("");
+
+// ======================================
+// DRINK SAVING STATE
+// ======================================
+
+const [operation, setOperation] = useState(null);
+const savingDrink = operation !== null;
+const drinkWriteLock = useRef(null);
+const lastQuickAddAt = useRef(-Infinity);
+const previousAuthUid = useRef(undefined);
+const sessionVersion = useRef(0);
+const [session, setSession] = useState(0);
+const [online, setOnline] = useState(() => navigator.onLine);
+const [sync, setSync] = useState({ fromCache: true, pending: false });
+const [slowWrite, setSlowWrite] = useState(false);
+const writesBlocked = savingDrink || !online || sync.pending || sync.fromCache;
+
+useEffect(() => {
+  const update = () => setOnline(navigator.onLine);
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  update();
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
+}, []);
+
+useEffect(() => {
+  setSlowWrite(false);
+  if (!operation) return;
+  const timer = window.setTimeout(() => setSlowWrite(true), 8000);
+  return () => window.clearTimeout(timer);
+}, [operation]);
+
+function invalidateSession() {
+  lastQuickAddAt.current = -Infinity;
+  sessionVersion.current += 1;
+  setSession(sessionVersion.current);
+  drinkWriteLock.current = null;
+  setOperation(null);
+  setSync({ fromCache: true, pending: false });
+}
+
+function beginWrite(kind, id = null) {
+  if (drinkWriteLock.current || !uid || previousAuthUid.current !== uid ||
+      auth.currentUser?.uid !== uid || authLoading || logsLoading || logsError) return null;
+  if (!navigator.onLine || !online || sync.fromCache || sync.pending) {
+    const message = "Wait for an online, synchronized connection before changing records.";
+    if (modal === "drink") setFormError(message); else setError(message);
+    return null;
+  }
+  const token = { kind, id, uid, session: sessionVersion.current };
+  drinkWriteLock.current = token;
+  setOperation(token);
+  return token;
+}
+
+function isCurrentWrite(token) {
+  return drinkWriteLock.current === token && token.session === sessionVersion.current &&
+    previousAuthUid.current === token.uid && auth.currentUser?.uid === token.uid;
+}
+
+function finishWrite(token) {
+  if (drinkWriteLock.current !== token) return;
+  drinkWriteLock.current = null;
+  setOperation(null);
+}
+
+function firebaseMessage(error, fallback) {
+  switch (String(error?.code || "").replace(/^firestore\//, "")) {
+    case "permission-denied": return "Access denied. Check your account permissions.";
+    case "unauthenticated": return "Your session could not be verified. Please sign in again.";
+    case "unavailable": return "Firebase is temporarily unavailable. Check your connection and records before retrying.";
+    case "deadline-exceeded": return "The request timed out. Check your records before retrying.";
+    case "resource-exhausted": return "Firebase usage limit reached. Try again later.";
+    case "not-found": return "The record no longer exists. Refresh your records.";
+    case "failed-precondition": return "The database is not ready for this operation. Refresh and check your records.";
+    default: return fallback;
+  }
+}
+  const [dailyGoals, setDailyGoals] = useState(() => ({
+    [getDateKey()]: PREVIEW_GOAL,
+  }));
+
+  const [goalMode, setGoalMode] = useState("automatic");
+
+  const [period, setPeriod] = useState(7);
+
+  const [modal, setModal] = useState(null);
+
+  const [editingId, setEditingId] = useState(null);
+
+  const [form, setForm] = useState(createEmptyForm);
+
+  const [goalForm, setGoalForm] = useState({
+    mode: "automatic",
+    amount: PREVIEW_GOAL,
+  });
+
+  const [reminders, setReminders] = useState({
+    enabled: false,
+    interval: 120,
+    startTime: "07:00",
+    endTime: "21:00",
+  });
+
+  const [reminderForm, setReminderForm] = useState({
+    ...reminders,
+  });
+
+  const [historyDate, setHistoryDate] = useState("");
+
+  const [error, setError] = useState("");
+
+  const [success, setSuccess] = useState("");
+
+  const [formError, setFormError] = useState("");
+
+// ======================================
+// FIREBASE AUTHENTICATION
+// ======================================
+
+useEffect(() => {
+  const unsubscribe = onAuthStateChanged(
+    auth,
+
+    (user) => {
+      const nextUid = user?.uid ?? null;
+      if (nextUid !== null && previousAuthUid.current === nextUid) {
+        setAuthLoading(false);
+        return;
+      }
+      previousAuthUid.current = nextUid;
+      invalidateSession();
+      setPeriod(7);
+      // Clear previous user's hydration records.
+setLogs([]);
+setLogsLoading(true);
+setLogsError("");
+      setModal(null);
+      setEditingId(null);
+      setForm(createEmptyForm());
+      setHistoryDate("");
+      setActiveTab("today");
+      setError("");
+      setSuccess("");
+      setFormError("");
+      setAuthError("");
+
+      // Reset temporary goal settings.
+      setDailyGoals({
+        [getDateKey()]: PREVIEW_GOAL,
+      });
+
+      setGoalMode("automatic");
+
+      setGoalForm({
+        mode: "automatic",
+        amount: PREVIEW_GOAL,
+      });
+
+      // Reset temporary reminder settings.
+      const defaultReminders = {
+        enabled: false,
+        interval: 120,
+        startTime: "07:00",
+        endTime: "21:00",
+      };
+
+      setReminders(defaultReminders);
+      setReminderForm(defaultReminders);
+
+      if (user) {
+        setUid(user.uid);
+        setAuthLoading(false);
+      } else {
+        setUid(null);
+        setAuthLoading(false);
+
+        navigate("/login", {
+          replace: true,
+        });
+      }
+    },
+
+    (authError) => {
+      previousAuthUid.current = undefined;
+      invalidateSession();
+      console.error(
+        "Hydration authentication error:",
+        authError
+      );
+
+      setUid(null);
+      setLogs([]);
+      setModal(null);
+      setEditingId(null);
+
+      setAuthError(
+        "Unable to verify your login. Please sign in again."
+      );
+
+      setAuthLoading(false);
+    }
+  );
+
+  return () => {
+    unsubscribe();
+    // Invalidate callbacks after unmount (including Strict Mode cleanup).
+    previousAuthUid.current = undefined;
+    sessionVersion.current += 1;
+    drinkWriteLock.current = null;
+  };
+}, [navigate]);
+
+// ======================================
+// FIRESTORE HYDRATION LOGS
+// ======================================
+
+useEffect(() => {
+  if (!uid) return;
+
+  let active = true;
+
+  setLogs([]);
+  setLogsLoading(true);
+  setLogsError("");
+
+  const hydrationLogsRef = collection(
+    db,
+    "users",
+    uid,
+    "hydrationLogs"
+  );
+
+  const unsubscribe = onSnapshot(
+    hydrationLogsRef,
+    { includeMetadataChanges: true },
+
+    (snapshot) => {
+      if (!active || sessionVersion.current !== session || previousAuthUid.current !== uid || auth.currentUser?.uid !== uid) return;
+
+      const hydrationLogs = snapshot.docs.map(
+        (document) => ({
+          ...document.data(),
+          id: document.id,
+        })
+      );
+
+      setSync({ fromCache: snapshot.metadata.fromCache, pending: snapshot.metadata.hasPendingWrites });
+      setLogs(hydrationLogs);
+      setLogsLoading(false);
+      setLogsError("");
+    },
+
+    (firestoreError) => {
+      if (!active || sessionVersion.current !== session || previousAuthUid.current !== uid || auth.currentUser?.uid !== uid) return;
+
+      console.error(
+        "Hydration logs retrieval error:",
+        firestoreError
+      );
+
+      setLogs([]);
+
+      setLogsError(
+        firebaseMessage(firestoreError, "Unable to load hydration records. Please try again.")
+      );
+
+      setLogsLoading(false);
+    }
+  );
+
+  return () => {
+    active = false;
+    unsubscribe();
+  };
+}, [uid, session]);
+// ======================================
+// AUTOMATIC DATE ROLLOVER
+// ======================================
+
+useEffect(() => {
+  function updateCurrentDate() {
+    setToday(getDateKey());
+  }
+
+  // Check immediately.
+  updateCurrentDate();
+
+  // Check the current date every 30 seconds.
+  const intervalId = window.setInterval(
+    updateCurrentDate,
+    30000
+  );
+
+  // Check when the user returns to the page.
+  window.addEventListener(
+    "focus",
+    updateCurrentDate
+  );
+
+  document.addEventListener(
+    "visibilitychange",
+    updateCurrentDate
+  );
+
+  // Clean up when leaving the page.
+  return () => {
+    window.clearInterval(intervalId);
+
+    window.removeEventListener(
+      "focus",
+      updateCurrentDate
+    );
+
+    document.removeEventListener(
+      "visibilitychange",
+      updateCurrentDate
+    );
+  };
+}, []);
+// ======================================
+// INITIALIZE NEW DAY'S PREVIEW GOAL
+// ======================================
+
+useEffect(() => {
+  if (!uid || authLoading) return;
+
+  setDailyGoals((previous) => {
+    if (previous[today] != null) return previous;
+
+    return {
+      ...previous,
+      [today]: PREVIEW_GOAL,
+    };
+  });
+}, [today, uid, authLoading]);
+
+// Reset the preview goal mode on a new day.
+useEffect(() => {
+  setGoalMode("automatic");
+  setGoalForm({
+    mode: "automatic",
+    amount: PREVIEW_GOAL,
+  });
+}, [today]);
+
+const dailyGoal = dailyGoals[today] ?? null;
+
+  // ======================================
+  // TODAY'S CALCULATIONS
+  // ======================================
+
+  const todayLogs = useMemo(() => {
+    return logs
+      .filter((log) => log.date === today)
+      .sort((a, b) => b.time.localeCompare(a.time));
+  }, [logs, today]);
+
+  const waterIntake = todayLogs
+    .filter((log) => log.beverageType === "water")
+    .reduce((total, log) => total + log.amountMl, 0);
+
+  const otherIntake = todayLogs
+    .filter((log) => log.beverageType !== "water")
+    .reduce((total, log) => total + log.amountMl, 0);
+
+  const totalIntake = waterIntake + otherIntake;
+
+  const remainingIntake =
+    dailyGoal > 0
+      ? Math.max(0, dailyGoal - totalIntake)
+      : null;
+
+  const progress =
+    dailyGoal > 0
+      ? Math.round((totalIntake / dailyGoal) * 100)
+      : null;
+
+  const fillPercentage = Math.min(progress ?? 0, 100);
+
+  const goalAchieved =
+    dailyGoal > 0 && totalIntake >= dailyGoal;
+
+  // ======================================
+  // PROGRESS ANALYTICS
+  // ======================================
+
+  const analytics = useMemo(() => {
+    const days = Array.from({ length: period }, (_, index) => {
+      const date = getPreviousDate(
+        today,
+        period - index - 1
+      );
+
+      const dayLogs = logs.filter(
+        (log) => log.date === date
+      );
+
+      const intake = dayLogs.reduce(
+        (total, log) => total + log.amountMl,
+        0
+      );
+
+      const water = dayLogs
+        .filter((log) => log.beverageType === "water")
+        .reduce((total, log) => total + log.amountMl, 0);
+
+      const goal = dailyGoals[date] ?? null;
+
+      return {
+        date,
+        intake,
+        water,
+        other: intake - water,
+        goal,
+        hasRecords: dayLogs.length > 0,
+        achieved: goal > 0 && intake >= goal,
+      };
+    });
+
+    const recordedDays = days.filter(
+      (day) => day.hasRecords
+    ).length;
+
+    const total = days.reduce(
+      (sum, day) => sum + day.intake,
+      0
+    );
+
+    const water = days.reduce(
+      (sum, day) => sum + day.water,
+      0
+    );
+
+    const goalDays = days.filter(
+      (day) => day.goal > 0
+    ).length;
+
+    const achievedDays = days.filter(
+      (day) => day.achieved
+    ).length;
+
+    const average =
+      recordedDays > 0
+        ? Math.round(total / recordedDays)
+        : 0;
+
+    const achievementRate =
+      goalDays > 0
+        ? Math.round((achievedDays / goalDays) * 100)
+        : null;
+
+    const startDate = getPreviousDate(
+      today,
+      period - 1
+    );
+
+    const periodLogs = logs.filter(
+      (log) =>
+        log.date >= startDate && log.date <= today
+    );
+
+    const breakdown = BEVERAGES.map((beverage) => ({
+      ...beverage,
+      amount: periodLogs
+        .filter(
+          (log) => log.beverageType === beverage.id
+        )
+        .reduce(
+          (sum, log) => sum + log.amountMl,
+          0
+        ),
+    }))
+      .filter((item) => item.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+
+    const chartMaximum = Math.max(
+      1,
+      ...days.map((day) =>
+        Math.max(day.intake, day.goal ?? 0)
+      )
+    );
+
+    return {
+      days,
+      total,
+      water,
+      other: total - water,
+      average,
+      recordedDays,
+      goalDays,
+      achievedDays,
+      achievementRate,
+      breakdown,
+      chartMaximum,
+    };
+  }, [logs, dailyGoals, today, period]);
+
+  // ======================================
+  // GOAL ACHIEVEMENT STREAK
+  // ======================================
+
+  const currentStreak = useMemo(() => {
+    let streak = 0;
+
+    function achievedOn(date) {
+      const goal = dailyGoals[date];
+
+      if (!(goal > 0)) return false;
+
+      const intake = logs
+        .filter((log) => log.date === date)
+        .reduce(
+          (total, log) => total + log.amountMl,
+          0
+        );
+
+      return intake >= goal;
+    }
+
+    // Today's incomplete goal does not
+    // immediately break yesterday's streak.
+
+    let date = achievedOn(today)
+      ? today
+      : getPreviousDate(today, 1);
+
+    const maximumDays = Object.keys(dailyGoals).length;
+
+    for (let index = 0; index < maximumDays; index++) {
+      if (!achievedOn(date)) break;
+
+      streak++;
+
+      date = getPreviousDate(date, 1);
+    }
+
+    return streak;
+  }, [logs, dailyGoals, today]);
+
+  // ======================================
+  // HISTORY
+  // ======================================
+
+  const historyGroups = useMemo(() => {
+    const groups = {};
+
+    logs
+      .filter(
+        (log) =>
+          !historyDate || log.date === historyDate
+      )
+      .forEach((log) => {
+        if (!groups[log.date]) {
+          groups[log.date] = [];
+        }
+
+        groups[log.date].push(log);
+      });
+
+    return Object.entries(groups)
+      .sort(([dateA], [dateB]) =>
+        dateB.localeCompare(dateA)
+      )
+      .map(([date, entries]) => ({
+        date,
+        entries: entries.sort((a, b) =>
+          b.time.localeCompare(a.time)
+        ),
+        total: entries.reduce(
+          (sum, log) => sum + log.amountMl,
+          0
+        ),
+        goal: dailyGoals[date] ?? null,
+      }));
+  }, [logs, historyDate, dailyGoals]);
+
+  // ======================================
+  // MESSAGES
+  // ======================================
+
+  function clearMessages() {
+    setError("");
+    setSuccess("");
+    setFormError("");
+  }
+
+function closeModal() {
+  if (drinkWriteLock.current) return;
+
+  setModal(null);
+  setEditingId(null);
+  setFormError("");
+}
+
+  // ======================================
+  // QUICK ADD WATER
+  // ======================================
+
+  // ======================================
+// QUICK ADD WATER - FIREBASE
+// ======================================
+
+async function quickAddWater(amount) {
+  // Verify authentication and database readiness.
+  if (
+    !uid ||
+    auth.currentUser?.uid !== uid ||
+    authLoading ||
+    logsLoading ||
+    logsError ||
+    drinkWriteLock.current
+  ) {
+    return;
+  }
+
+  clearMessages();
+
+  // Validate quick-add quantity.
+  if (!QUICK_AMOUNTS.includes(amount)) {
+    setError("Select a valid water quantity.");
+    return;
+  }
+
+  // Prevent accidental rapid submissions, even after a fast Firebase write.
+  const clickTime = performance.now();
+  if (clickTime - lastQuickAddAt.current < 2000) return;
+
+  // Prevent repeated submissions while saving.
+  const token = beginWrite("quick", amount);
+  if (!token) return;
+  lastQuickAddAt.current = clickTime;
+
+  try {
+    // Use one date object for consistent timestamps.
+    const now = new Date();
+
+    const date = getDateKey(now);
+
+    const time = getCurrentTime(now);
+
+    // Reference the user's hydration collection.
+    const hydrationLogsRef = collection(
+      db,
+      "users",
+      uid,
+      "hydrationLogs"
+    );
+
+    // Generate a unique Firestore document ID.
+    const drinkRef = doc(hydrationLogsRef);
+
+    // Prepare the hydration record.
+    const newLog = {
+      beverageType: "water",
+      beverageName: "Water",
+      amountMl: amount,
+      date: date,
+      time: time,
+      consumedAt: Timestamp.fromDate(now),
+      notes: "",
+      source: "quickAdd",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    // Save the record in Firebase.
+    await setDoc(drinkRef, newLog);
+
+    if (isCurrentWrite(token)) {
+      setSuccess(`${amount} ml of water added.`);
+    }
+  } catch (firestoreError) {
+    console.error(
+      "Quick-add water error:",
+      firestoreError
+    );
+
+    if (isCurrentWrite(token)) {
+      setError(
+        firebaseMessage(firestoreError, "Unable to save water intake. Please try again.")
+      );
+    }
+  } finally {
+    finishWrite(token);
+  }
+}
+
+  // ======================================
+  // ADD DRINK MODAL
+  // ======================================
+
+function openAddDrink() {
+  if (
+    !uid ||
+    auth.currentUser?.uid !== uid ||
+    logsLoading ||
+    logsError ||
+    drinkWriteLock.current
+  ) {
+    return;
+  }
+
+  clearMessages();
+
+  setEditingId(null);
+  setForm(createEmptyForm());
+  setModal("drink");
+}
+
+// ======================================
+// EDIT DRINK MODAL
+// ======================================
+
+function openEditDrink(log) {
+  if (
+    !uid ||
+    auth.currentUser?.uid !== uid ||
+    authLoading ||
+    logsLoading ||
+    logsError ||
+    drinkWriteLock.current
+  ) {
+    return;
+  }
+
+  clearMessages();
+
+  // Verify that the selected record exists.
+  if (!log?.id || !logs.some(
+    (item) => item.id === log.id
+  )) {
+    setError("Drink record could not be found.");
+    return;
+  }
+
+  // Store the existing document ID.
+  setEditingId(log.id);
+
+  // Populate the form with existing values.
+  setForm({
+    beverageType: log.beverageType,
+    amountMl: String(log.amountMl),
+    date: log.date,
+    time: log.time,
+    notes: log.notes || "",
+  });
+
+  setModal("drink");
+}
+
+// ======================================
+// SAVE CUSTOM DRINK - FIREBASE
+// ======================================
+
+async function saveDrink(event) {
+  event.preventDefault();
+
+  // Verify authentication and database readiness.
+  if (
+    !uid ||
+    auth.currentUser?.uid !== uid ||
+    authLoading ||
+    logsLoading ||
+    logsError ||
+    drinkWriteLock.current
+  ) {
+    return;
+  }
+
+  clearMessages();
+  // Validate all drink inputs.
+  const validation = validateDrinkInput(form);
+  if (!validation.valid) {
+    setFormError(validation.error);
+    return;
+  }
+  const { beverage, amount, consumedAt, notes } = validation;
+
+  // Prevent overlapping submissions.
+const token = beginWrite(editingId ? "update" : "add", editingId);
+  if (!token) return;
+
+try {
+  const hydrationLogsRef = collection(
+    db,
+    "users",
+    uid,
+    "hydrationLogs"
+  );
+
+  // Common fields for adding and editing.
+  const drinkData = {
+    beverageType: beverage.id,
+    beverageName: beverage.name,
+    amountMl: amount,
+    date: form.date,
+    time: form.time,
+    consumedAt: Timestamp.fromDate(consumedAt),
+    notes: notes,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (editingId) {
+    // Verify that the existing record is available.
+    const existingLog = logs.find(
+      (log) => log.id === editingId
+    );
+
+    if (!existingLog) {
+      setFormError(
+        "This drink record no longer exists."
+      );
+      return;
+    }
+
+    // Reference the existing Firebase document.
+    const drinkRef = doc(
+      hydrationLogsRef,
+      editingId
+    );
+
+    // Update the existing document.
+    if (existingLog.date === form.date && existingLog.time === form.time && existingLog.consumedAt) {
+      drinkData.consumedAt = existingLog.consumedAt;
+    }
+    await updateDoc(drinkRef, drinkData);
+
+    if (isCurrentWrite(token)) {
+      setSuccess(
+        "Drink record updated successfully."
+      );
+    }
+  } else {
+    // Generate a new document ID.
+    const drinkRef = doc(hydrationLogsRef);
+
+    // Save a new custom drink.
+    await setDoc(drinkRef, {
+      ...drinkData,
+      source: "custom",
+      createdAt: serverTimestamp(),
+    });
+
+    if (isCurrentWrite(token)) {
+      setSuccess(
+        `${amount} ml of ${beverage.name} added successfully.`
+      );
+    }
+  }
+
+  // Close the modal after a successful save.
+  if (isCurrentWrite(token)) {
+    setModal(null);
+    setEditingId(null);
+    setFormError("");
+  }
+} catch (firestoreError) {
+  console.error(
+    "Drink saving error:",
+    firestoreError
+  );
+
+  if (isCurrentWrite(token)) {
+    setFormError(
+      firebaseMessage(firestoreError, editingId
+        ? "Unable to update the drink. Please try again."
+        : "Unable to save the drink. Please try again.")
+    );
+  }
+} finally {
+  finishWrite(token);
+}
+}
+  // ======================================
+  // DELETE DRINK
+  // ======================================
+
+// ======================================
+// DELETE DRINK - FIREBASE
+// ======================================
+
+async function deleteDrink(id) {
+  // Verify authentication and database readiness.
+  if (
+    !uid ||
+    auth.currentUser?.uid !== uid ||
+    authLoading ||
+    logsLoading ||
+    logsError ||
+    drinkWriteLock.current
+  ) {
+    return;
+  }
+
+  clearMessages();
+
+  // Verify that the selected record exists.
+  const selectedLog = logs.find(
+    (log) => log.id === id
+  );
+
+  if (!selectedLog) {
+    setError("Drink record could not be found.");
+    return;
+  }
+
+  // Ask for confirmation before deleting.
+  const confirmed = window.confirm(
+    `Are you sure you want to delete the ${selectedLog.amountMl} ml ${selectedLog.beverageName} record? This action cannot be undone.`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  // Prevent overlapping submissions.
+  const token = beginWrite("delete", id);
+  if (!token) return;
+
+  try {
+    // Reference the existing Firebase document.
+    const drinkRef = doc(
+      db,
+      "users",
+      uid,
+      "hydrationLogs",
+      id
+    );
+
+    // Permanently delete the selected document.
+    await deleteDoc(drinkRef);
+
+    if (isCurrentWrite(token)) {
+      setSuccess(
+        "Drink record deleted successfully."
+      );
+    }
+  } catch (firestoreError) {
+    console.error(
+      "Drink deletion error:",
+      firestoreError
+    );
+
+    if (isCurrentWrite(token)) {
+      setError(
+        firebaseMessage(firestoreError, "Unable to delete the drink. Please try again.")
+      );
+    }
+  } finally {
+    finishWrite(token);
+  }
+}
+
+  // ======================================
+  // GOAL SETTINGS
+  // ======================================
+
+  function openGoalSettings() {
+    if (drinkWriteLock.current) return;
+    clearMessages();
+
+    setGoalForm({
+      mode: goalMode,
+      amount: dailyGoal ?? PREVIEW_GOAL,
+    });
+
+    setModal("goal");
+  }
+
+  function saveGoal(event) {
+    event.preventDefault();
+    if (drinkWriteLock.current) return;
+
+    setFormError("");
+
+    const amount =
+      goalForm.mode === "automatic"
+        ? PREVIEW_GOAL
+        : Number(goalForm.amount);
+
+    // Temporary UI input limits.
+    // Final safety rules will be implemented later.
+
+    if (
+      !Number.isInteger(amount) ||
+      amount < 100 ||
+      amount > 5000
+    ) {
+      setFormError(
+        "Enter a whole number between 100 and 5,000 ml."
+      );
+      return;
+    }
+
+    setDailyGoals((previous) => ({
+      ...previous,
+      [today]: amount,
+    }));
+
+    setGoalMode(goalForm.mode);
+
+    setSuccess("Today's preview goal updated.");
+
+    closeModal();
+  }
+
+  // ======================================
+  // REMINDER SETTINGS
+  // ======================================
+
+  function openReminderSettings() {
+    if (drinkWriteLock.current) return;
+    clearMessages();
+
+    setReminderForm({ ...reminders });
+
+    setModal("reminder");
+  }
+
+  function saveReminderSettings(event) {
+    event.preventDefault();
+    if (drinkWriteLock.current) return;
+
+    setFormError("");
+
+    if (
+      reminderForm.enabled &&
+      (!reminderForm.startTime ||
+        !reminderForm.endTime ||
+        reminderForm.startTime >= reminderForm.endTime)
+    ) {
+      setFormError(
+        "End time must be later than start time."
+      );
+      return;
+    }
+
+    setReminders({
+      ...reminderForm,
+      interval: Number(reminderForm.interval),
+    });
+
+    setSuccess(
+      "Preview reminder settings updated."
+    );
+
+    closeModal();
+  }
+
+  // ======================================
+  // HYDRATION INSIGHTS
+  // ======================================
+
+  const insights = useMemo(() => {
+    const messages = [];
+
+    if (totalIntake === 0) {
+      messages.push({
+        icon: "💧",
+        title: "Start tracking",
+        text: "Record your drinks throughout the day to understand your drinking habits.",
+      });
+    } else if (goalAchieved) {
+      messages.push({
+        icon: "🎉",
+        title: "Recorded goal reached",
+        text: "You have reached today's preview fluid intake goal. There is no need to drink extra just to increase your score.",
+      });
+    } else if (progress !== null) {
+      messages.push({
+        icon: "📊",
+        title: "Today's progress",
+        text: `You have recorded ${progress}% of today's preview goal.`,
+      });
+    }
+
+    if (totalIntake > 0) {
+      messages.push({
+        icon: "🥛",
+        title: "Beverage balance",
+        text: `You have recorded ${waterIntake} ml of plain water and ${otherIntake} ml of other beverages.`,
+      });
+    }
+
+    if (currentStreak > 0) {
+      messages.push({
+        icon: "🔥",
+        title: "Goal consistency",
+        text: `You have reached your recorded goal for ${currentStreak} consecutive day${
+          currentStreak === 1 ? "" : "s"
+        }.`,
+      });
+    }
+
+    return messages;
+  }, [
+    totalIntake,
+    goalAchieved,
+    progress,
+    waterIntake,
+    otherIntake,
+    currentStreak,
+  ]);
+
+  // ======================================
+  // DRINK RECORD COMPONENT
+  // ======================================
+
+  function renderDrinkRecord(log) {
+    const beverage = getBeverage(log.beverageType);
+
+    return (
+      <div className="hy-log-item" key={log.id}>
+        <div className="hy-log-icon">
+          {beverage.icon}
+        </div>
+
+        <div className="hy-log-info">
+          <h4>{beverage.name}</h4>
+
+          <p>{formatTime(log.time)}</p>
+
+          {log.notes && (
+            <p className="hy-log-notes">
+              {log.notes}
+            </p>
+          )}
+        </div>
+
+        <strong className="hy-log-amount">
+          {log.amountMl.toLocaleString()} ml
+        </strong>
+
+        <div className="hy-log-actions">
+          <button
+  type="button"
+  className="hy-edit-btn"
+  disabled={savingDrink}
+  onClick={() => openEditDrink(log)}
+  aria-label={`Edit ${beverage.name} record`}
+>
+  ✏️
+</button>
+
+          <button
+  type="button"
+  className="hy-delete-btn"
+  disabled={writesBlocked}
+  onClick={() => deleteDrink(log.id)}
+  aria-label={`Delete ${beverage.name} record`}
+>
+  {operation?.kind === "delete" && operation.id === log.id ? "Deleting..." : "🗑️"}
+</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ======================================
+// AUTHENTICATION LOADING
+// ======================================
+
+if (authLoading) {
+  return (
+    <div className="hy-page">
+      <main className="hy-main">
+        <section className="hy-section-card">
+          <div
+            className="hy-empty-state"
+            role="status"
+          >
+            <span>💧</span>
+
+            <h3>Loading Hydration Tracker...</h3>
+
+            <p>
+              Please wait while we verify your account.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+// ======================================
+// AUTHENTICATION ERROR
+// ======================================
+
+if (authError) {
+  return (
+    <div className="hy-page">
+      <main className="hy-main">
+        <section className="hy-section-card">
+          <div className="hy-error" role="alert">
+            {authError}
+          </div>
+
+          <button
+            type="button"
+            className="hy-primary-btn"
+            onClick={() =>
+              navigate("/login", {
+                replace: true,
+              })
+            }
+          >
+            Back to Login
+          </button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+// ======================================
+// PROTECT HYDRATION PAGE
+// ======================================
+
+if (!uid || previousAuthUid.current !== uid || auth.currentUser?.uid !== uid) {
+  return null;
+}
+
+// ======================================
+// FIRESTORE LOADING
+// ======================================
+
+if (logsLoading) {
+  return (
+    <div className="hy-page">
+      <main className="hy-main">
+        <section className="hy-section-card">
+          <div
+            className="hy-empty-state"
+            role="status"
+          >
+            <span>💧</span>
+
+            <h3>Loading Hydration Records...</h3>
+
+            <p>
+              {online ? "Please wait while we retrieve your hydration records." : "You are offline. Reconnect to retrieve your hydration records."}
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+// ======================================
+// FIRESTORE ERROR
+// ======================================
+
+if (logsError) {
+  return (
+    <div className="hy-page">
+      <main className="hy-main">
+        <section className="hy-section-card">
+          <div className="hy-error" role="alert">
+            {logsError}
+          </div>
+
+          <div className="hy-modal-actions">
+            <button
+              type="button"
+              className="hy-outline-btn"
+              onClick={() => navigate("/dashboard")}
+            >
+              Back to Dashboard
+            </button>
+
+            <button
+              type="button"
+              className="hy-primary-btn"
+              onClick={() => window.location.reload()}
+            >
+              Try Again
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+// ======================================
+// MAIN USER INTERFACE
+// ======================================
+
+return (
+    <div className="hy-page">
+      <main className="hy-main">
+
+        {/* HEADER */}
+
+        <header className="hy-header">
+          <div>
+            <span className="hy-eyebrow">
+              HERWELL · DAILY WELLNESS
+            </span>
+
+            <h1>Hydration Tracker</h1>
+
+            <p className="hy-description">
+              Track your daily fluid intake and build
+              consistent hydration habits.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="hy-back-btn"
+            disabled={savingDrink || sync.pending}
+            onClick={() => navigate("/dashboard")}
+          >
+            ← Back to Dashboard
+          </button>
+        </header>
+
+        {/* TEMPORARY PREVIEW NOTICE */}
+
+        <div className="hy-preview-notice">
+  Water and custom beverage records are saved in
+  Firebase. Drink records can be added, edited and
+  deleted. Goal and reminder settings are still
+  temporary. The displayed goal is sample data,
+  not a personal health recommendation.
+</div>
+        {/* STATUS MESSAGES */}
+        {(!online || sync.fromCache || sync.pending || savingDrink) && (
+          <div className="hy-preview-notice" role="status" aria-live="polite">
+            {!online ? "Offline. Records may be incomplete. New writes are paused. " :
+              sync.fromCache ? "Waiting for server synchronization. Cached records may be incomplete. " : ""}
+            {operation && ({ quick: "Adding water...", add: "Adding drink...", update: "Updating drink...", delete: "Deleting drink..." }[operation.kind])}
+            {(sync.pending || slowWrite) && " Waiting for Firebase confirmation. Changes may appear before they are saved. Do not submit again or reload until confirmed."}
+          </div>
+        )}
+
+        {error && (
+          <div className="hy-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div
+            className="hy-success"
+            role="status"
+          >
+            <span>{success}</span>
+
+            <button
+              type="button"
+              onClick={() => setSuccess("")}
+              aria-label="Dismiss message"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {/* SUMMARY CARDS */}
+
+        <section className="hy-stats">
+          <div className="hy-stat-card">
+            <span className="hy-stat-icon">🎯</span>
+
+            <div>
+              <p>Daily Goal</p>
+
+              <h2>
+                {dailyGoal
+                  ? `${dailyGoal.toLocaleString()} ml`
+                  : "Not set"}
+              </h2>
+            </div>
+          </div>
+
+          <div className="hy-stat-card">
+            <span className="hy-stat-icon">💧</span>
+
+            <div>
+              <p>Total Consumed</p>
+
+              <h2>
+                {totalIntake.toLocaleString()} ml
+              </h2>
+            </div>
+          </div>
+
+          <div className="hy-stat-card">
+            <span className="hy-stat-icon">🥤</span>
+
+            <div>
+              <p>Remaining</p>
+
+              <h2>
+                {remainingIntake !== null
+                  ? `${remainingIntake.toLocaleString()} ml`
+                  : "—"}
+              </h2>
+            </div>
+          </div>
+
+          <div className="hy-stat-card">
+            <span className="hy-stat-icon">📊</span>
+
+            <div>
+              <p>Goal Progress</p>
+
+              <h2>
+                {progress !== null
+                  ? `${progress}%`
+                  : "—"}
+              </h2>
+            </div>
+          </div>
+        </section>
+
+        {/* TABS */}
+
+        <nav
+          className="hy-tabs"
+          aria-label="Hydration sections"
+        >
+          {[
+            ["today", "💧 Today"],
+            ["progress", "📊 Progress"],
+            ["history", "📅 History"],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={
+                activeTab === id
+                  ? "hy-tab active"
+                  : "hy-tab"
+              }
+              aria-pressed={activeTab === id}
+              onClick={() => setActiveTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {/* ==================================
+            TODAY TAB
+        ================================== */}
+
+        {activeTab === "today" && (
+          <div className="hy-tab-content">
+
+            {/* DAILY HYDRATION */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Today's Hydration</h2>
+                  <p>{formatDate(today)}</p>
+                </div>
+
+                <button
+                  type="button"
+                  className="hy-outline-btn"
+                  disabled={savingDrink}
+                   onClick={openGoalSettings}
+                >
+                  ⚙️ Goal Settings
+                </button>
+              </div>
+
+              <div className="hy-hydration-overview">
+
+                {/* ANIMATED WATER GLASS */}
+
+                <div className="hy-glass-container">
+                  <div
+                    className="hy-glass"
+                    role="img"
+                    aria-label={
+                      progress !== null
+                        ? `${progress}% of daily goal recorded`
+                        : "No daily goal set"
+                    }
+                  >
+                    <div
+                      className="hy-water-fill"
+                      style={{
+                        height: `${fillPercentage}%`,
+                      }}
+                    >
+                      <div className="hy-wave hy-wave-one" />
+
+                      <div className="hy-wave hy-wave-two" />
+                    </div>
+
+                    <div
+                      className="hy-glass-markings"
+                      aria-hidden="true"
+                    >
+                      <span>100%</span>
+                      <span>75%</span>
+                      <span>50%</span>
+                      <span>25%</span>
+                    </div>
+
+                    <div className="hy-glass-label">
+                      <strong>
+                        {progress !== null
+                          ? `${progress}%`
+                          : "—"}
+                      </strong>
+
+                      <span>
+                        {totalIntake.toLocaleString()} ml
+                      </span>
+                    </div>
+                  </div>
+
+                  <h3>
+                    {totalIntake.toLocaleString()} /{" "}
+                    {dailyGoal
+                      ? dailyGoal.toLocaleString()
+                      : "—"}{" "}
+                    ml
+                  </h3>
+
+                  <p>
+                    {goalAchieved
+                      ? "Daily recorded goal reached!"
+                      : remainingIntake !== null
+                      ? `${remainingIntake.toLocaleString()} ml remaining`
+                      : "No daily goal set"}
+                  </p>
+                </div>
+
+                {/* WATER AND BEVERAGE BREAKDOWN */}
+
+                <div className="hy-intake-breakdown">
+                  <div className="hy-intake-card">
+                    <span>💧</span>
+
+                    <div>
+                      <p>Plain Water</p>
+
+                      <h3>
+                        {waterIntake.toLocaleString()} ml
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="hy-intake-card">
+                    <span>🥛</span>
+
+                    <div>
+                      <p>Other Beverages</p>
+
+                      <h3>
+                        {otherIntake.toLocaleString()} ml
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="hy-intake-card">
+                    <span>🥤</span>
+
+                    <div>
+                      <p>Total Fluid Intake</p>
+
+                      <h3>
+                        {totalIntake.toLocaleString()} ml
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="hy-intake-card">
+                    <span>🔥</span>
+
+                    <div>
+                      <p>Goal Achievement Streak</p>
+
+                      <h3>
+                        {currentStreak}{" "}
+                        {currentStreak === 1
+                          ? "Day"
+                          : "Days"}
+                      </h3>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* PROGRESS BAR */}
+
+              <div className="hy-progress-track">
+                <div
+                  className="hy-progress-fill"
+                  style={{
+                    width: `${fillPercentage}%`,
+                  }}
+                />
+              </div>
+
+              {goalAchieved && (
+                <div className="hy-goal-achieved">
+                  🎉 You have reached today's recorded
+                  fluid intake goal.
+                </div>
+              )}
+            </section>
+
+            {/* QUICK ADD WATER */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Quick Add Water</h2>
+
+                  <p>
+                    Select the amount you have already
+                    consumed.
+                  </p>
+                </div>
+              </div>
+
+              <div className="hy-quick-grid">
+                {QUICK_AMOUNTS.map((amount) => (
+                  <button
+  key={amount}
+  type="button"
+  className="hy-quick-card"
+  disabled={writesBlocked}
+  aria-busy={operation?.kind === "quick" && operation.id === amount}
+  onClick={() =>
+    quickAddWater(amount)
+  }
+>
+                    <span className="hy-quick-icon">
+                      {amount <= 250 ? "🥛" : "💧"}
+                    </span>
+
+                    <strong>{amount} ml</strong>
+
+                    <span>
+  {operation?.kind === "quick" && operation.id === amount ? "Adding..." : "+ Add Water"}
+</span>
+                  </button>
+                ))}
+              </div>
+
+              <button
+  type="button"
+  className="hy-primary-btn hy-full-btn"
+  disabled={savingDrink}
+  onClick={openAddDrink}
+>
+  + Add Custom Drink
+</button>
+            </section>
+
+            {/* SUPPORTED BEVERAGES */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Track Other Beverages</h2>
+
+                  <p>
+                    Record supported non-alcoholic
+                    beverages.
+                  </p>
+                </div>
+              </div>
+
+              <div className="hy-beverage-grid">
+                {BEVERAGES.filter(
+                  (beverage) => beverage.id !== "water"
+                ).map((beverage) => (
+<button
+  type="button"
+  className="hy-beverage-card"
+  key={beverage.id}
+  disabled={savingDrink}
+  onClick={() => {
+    if (drinkWriteLock.current) return;
+
+    clearMessages();
+
+    setEditingId(null);
+
+    setForm({
+      ...createEmptyForm(),
+      beverageType: beverage.id,
+    });
+
+    setModal("drink");
+  }}
+>
+                    <span>{beverage.icon}</span>
+
+                    <strong>{beverage.name}</strong>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* HYDRATION INSIGHTS */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Hydration Insights</h2>
+
+                  <p>
+                    Understand your recorded drinking
+                    habits.
+                  </p>
+                </div>
+              </div>
+
+              <div className="hy-insight-grid">
+                {insights.map((insight) => (
+                  <div
+                    className="hy-insight-card"
+                    key={insight.title}
+                  >
+                    <span>{insight.icon}</span>
+
+                    <div>
+                      <h3>{insight.title}</h3>
+                      <p>{insight.text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* PERSONALIZED GUIDANCE */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Wellness Guidance</h2>
+
+                  <p>
+                    General tips for daily hydration.
+                  </p>
+                </div>
+              </div>
+
+              <div className="hy-guidance-grid">
+                <article className="hy-guidance-card">
+                  <span>🧘‍♀️</span>
+
+                  <h3>Activity and Hydration</h3>
+
+                  <p>
+                    Pay attention to thirst and
+                    sweating during physical activity.
+                    Follow any prescribed fluid
+                    restrictions.
+                  </p>
+
+                  <small>
+                    Activity integration coming in a
+                    later phase.
+                  </small>
+                </article>
+
+                <article className="hy-guidance-card">
+                  <span>🌸</span>
+
+                  <h3>Menstrual Wellness</h3>
+
+                  <p>
+                    Maintain regular hydration habits
+                    during your menstrual cycle.
+                    Individual fluid needs may vary.
+                  </p>
+
+                  <small>
+                    Menstrual Health integration coming
+                    in a later phase.
+                  </small>
+                </article>
+              </div>
+            </section>
+
+            {/* REMINDER SETTINGS */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Hydration Reminders</h2>
+
+                  <p>
+                    Customize your reminder preferences.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="hy-outline-btn"
+                  disabled={savingDrink}
+                   onClick={openReminderSettings}
+                >
+                  ⚙️ Configure
+                </button>
+              </div>
+
+              <div className="hy-reminder-summary">
+                <span className="hy-reminder-icon">
+                  🔔
+                </span>
+
+                <div>
+                  <h3>
+                    {reminders.enabled
+                      ? "Reminders Enabled in Preview"
+                      : "Reminders Disabled"}
+                  </h3>
+
+                  {reminders.enabled ? (
+                    <p>
+                      Every {reminders.interval} minutes
+                      from{" "}
+                      {formatTime(reminders.startTime)}{" "}
+                      to{" "}
+                      {formatTime(reminders.endTime)}
+                    </p>
+                  ) : (
+                    <p>
+                      Configure your preferred reminder
+                      schedule.
+                    </p>
+                  )}
+
+                  <small>
+                    Actual notifications are not
+                    implemented yet.
+                  </small>
+                </div>
+              </div>
+            </section>
+
+            {/* TODAY'S HISTORY */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Today's Intake History</h2>
+
+                  <p>
+                    {todayLogs.length} drink
+                    {todayLogs.length === 1 ? "" : "s"}{" "}
+                    recorded
+                  </p>
+                </div>
+              </div>
+
+              {todayLogs.length === 0 ? (
+                <div className="hy-empty-state">
+                  <span>💧</span>
+
+                  <h3>No drinks recorded yet</h3>
+
+                  <p>
+                    Add your first drink using the
+                    quick-add or custom drink options.
+                  </p>
+                </div>
+              ) : (
+                <div className="hy-log-list">
+                  {todayLogs.map(renderDrinkRecord)}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* ==================================
+            PROGRESS TAB
+        ================================== */}
+
+        {activeTab === "progress" && (
+          <div className="hy-tab-content">
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Hydration Analytics</h2>
+
+                  <p>
+                    Understand your hydration patterns.
+                  </p>
+                </div>
+
+                <select
+                  className="hy-period-select"
+                  aria-label="Analytics period"
+                  value={period}
+                  onChange={(event) =>
+                    setPeriod(Number(event.target.value))
+                  }
+                >
+                  <option value={7}>Last 7 Days</option>
+                  <option value={30}>Last 30 Days</option>
+                </select>
+              </div>
+
+              {/* ANALYTICS SUMMARY */}
+
+              <div className="hy-analytics-grid">
+                <div className="hy-analytics-card">
+                  <span>💧</span>
+                  <p>Total Intake</p>
+
+                  <h3>
+                    {(analytics.total / 1000).toFixed(2)} L
+                  </h3>
+                </div>
+
+                <div className="hy-analytics-card">
+                  <span>📊</span>
+                  <p>Average on Recorded Days</p>
+
+                  <h3>
+                    {analytics.average.toLocaleString()} ml
+                  </h3>
+                </div>
+
+                <div className="hy-analytics-card">
+                  <span>📅</span>
+                  <p>Recorded Days</p>
+
+                  <h3>
+                    {analytics.recordedDays}/{period}
+                  </h3>
+                </div>
+
+                <div className="hy-analytics-card">
+                  <span>🎯</span>
+                  <p>Goal Achieved</p>
+
+                  <h3>
+                    {analytics.achievedDays}/
+                    {analytics.goalDays}
+                  </h3>
+                </div>
+
+                <div className="hy-analytics-card">
+                  <span>📈</span>
+                  <p>Goal Achievement Rate</p>
+
+                  <h3>
+                    {analytics.achievementRate !== null
+                      ? `${analytics.achievementRate}%`
+                      : "—"}
+                  </h3>
+                </div>
+
+                <div className="hy-analytics-card">
+                  <span>🔥</span>
+                  <p>Current Streak</p>
+
+                  <h3>{currentStreak} Days</h3>
+                </div>
+              </div>
+            </section>
+
+            {/* DAILY INTAKE CHART */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Daily Intake vs Goal</h2>
+
+                  <p>Last {period} days</p>
+                </div>
+              </div>
+
+              <div className="hy-chart-legend">
+                <span>
+                  <i className="hy-legend-water" />
+                  Recorded Intake
+                </span>
+
+                <span>
+                  <i className="hy-legend-goal" />
+                  Daily Goal
+                </span>
+              </div>
+
+              <div className="hy-chart">
+                {analytics.days.map((day) => (
+                  <div
+                    className="hy-chart-row"
+                    key={day.date}
+                  >
+                    <span className="hy-chart-date">
+                      {new Date(
+                        `${day.date}T12:00:00`
+                      ).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </span>
+
+                    <div className="hy-chart-bars">
+                      <div className="hy-chart-track">
+                        <div
+                          className="hy-chart-intake"
+                          style={{
+                            width: `${
+                              (day.intake /
+                                analytics.chartMaximum) *
+                              100
+                            }%`,
+                          }}
+                        />
+                      </div>
+
+                      {day.goal !== null && (
+                        <div className="hy-chart-track">
+                          <div
+                            className="hy-chart-goal"
+                            style={{
+                              width: `${
+                                (day.goal /
+                                  analytics.chartMaximum) *
+                                100
+                              }%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <span className="hy-chart-value">
+                      {day.hasRecords
+                        ? `${day.intake} ml`
+                        : "No logs"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <p className="hy-footnote">
+                Days without records do not confirm that
+                no fluids were consumed.
+              </p>
+            </section>
+
+            {/* WATER VS OTHER BEVERAGES */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Fluid Intake Breakdown</h2>
+
+                  <p>Last {period} days</p>
+                </div>
+              </div>
+
+              <div className="hy-breakdown-grid">
+                <div className="hy-breakdown-card">
+                  <span>💧</span>
+                  <h3>Plain Water</h3>
+
+                  <strong>
+                    {analytics.water.toLocaleString()} ml
+                  </strong>
+
+                  <p>
+                    {analytics.total > 0
+                      ? Math.round(
+                          (analytics.water /
+                            analytics.total) *
+                            100
+                        )
+                      : 0}
+                    % of recorded intake
+                  </p>
+                </div>
+
+                <div className="hy-breakdown-card">
+                  <span>🥛</span>
+                  <h3>Other Beverages</h3>
+
+                  <strong>
+                    {analytics.other.toLocaleString()} ml
+                  </strong>
+
+                  <p>
+                    {analytics.total > 0
+                      ? Math.round(
+                          (analytics.other /
+                            analytics.total) *
+                            100
+                        )
+                      : 0}
+                    % of recorded intake
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* BEVERAGE BREAKDOWN */}
+
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Beverage Breakdown</h2>
+
+                  <p>
+                    See which drinks you have recorded.
+                  </p>
+                </div>
+              </div>
+
+              {analytics.breakdown.length === 0 ? (
+                <div className="hy-empty-state">
+                  <span>📊</span>
+                  <h3>No beverage data available</h3>
+                  <p>
+                    Record drinks to view your beverage
+                    breakdown.
+                  </p>
+                </div>
+              ) : (
+                <div className="hy-beverage-chart">
+                  {analytics.breakdown.map((item) => {
+                    const percentage =
+                      analytics.total > 0
+                        ? (item.amount /
+                            analytics.total) *
+                          100
+                        : 0;
+
+                    return (
+                      <div
+                        className="hy-beverage-chart-row"
+                        key={item.id}
+                      >
+                        <div className="hy-beverage-chart-label">
+                          <span>
+                            {item.icon} {item.name}
+                          </span>
+
+                          <strong>
+                            {item.amount.toLocaleString()} ml
+                          </strong>
+                        </div>
+
+                        <div className="hy-progress-track">
+                          <div
+                            className="hy-progress-fill"
+                            style={{
+                              width: `${percentage}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* ==================================
+            HISTORY TAB
+        ================================== */}
+
+        {activeTab === "history" && (
+          <div className="hy-tab-content">
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Hydration History</h2>
+
+                  <p>
+                    View and manage your drink records.
+                  </p>
+                </div>
+
+                <button
+  type="button"
+  className="hy-primary-btn"
+  disabled={savingDrink}
+  onClick={openAddDrink}
+>
+  + Add Drink
+</button>
+              </div>
+
+              <div className="hy-history-filter">
+                <label htmlFor="hy-history-date">
+                  Filter by Date
+                </label>
+
+                <input
+                  id="hy-history-date"
+                  type="date"
+                  max={today}
+                  value={historyDate}
+                  onChange={(event) =>
+                    setHistoryDate(event.target.value)
+                  }
+                />
+
+                <button
+                  type="button"
+                  className="hy-outline-btn"
+                  onClick={() => setHistoryDate("")}
+                >
+                  Show All
+                </button>
+              </div>
+
+              {historyGroups.length === 0 ? (
+                <div className="hy-empty-state">
+                  <span>📅</span>
+
+                  <h3>No hydration records found</h3>
+
+                  <p>
+                    Add a drink or select a different
+                    date.
+                  </p>
+                </div>
+              ) : (
+                <div className="hy-history-list">
+                  {historyGroups.map((group) => (
+                    <article
+                      className="hy-history-card"
+                      key={group.date}
+                    >
+                      <div className="hy-history-heading">
+                        <div>
+                          <h3>
+                            {formatDate(group.date)}
+                          </h3>
+
+                          <p>
+                            {group.entries.length} drink
+                            {group.entries.length === 1
+                              ? ""
+                              : "s"}
+                          </p>
+                        </div>
+
+                        <strong>
+                          {group.total.toLocaleString()} ml
+                        </strong>
+                      </div>
+
+                      {group.goal !== null && (
+                        <div className="hy-history-goal">
+                          Daily goal:{" "}
+                          {group.goal.toLocaleString()} ml
+                          {" · "}
+                          {Math.round(
+                            (group.total / group.goal) *
+                              100
+                          )}
+                          %
+                        </div>
+                      )}
+
+                      <div className="hy-log-list">
+                        {group.entries.map(
+                          renderDrinkRecord
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* HEALTH DISCLAIMER */}
+
+        <footer className="hy-footer">
+          <p>
+            HerWell provides general wellness tracking,
+            not medical diagnosis or treatment. Recorded
+            beverage intake does not directly measure
+            hydration status. Follow professional advice
+            if you have prescribed fluid restrictions or
+            special health requirements.
+          </p>
+        </footer>
+      </main>
+
+      {/* ====================================
+          ADD / EDIT DRINK MODAL
+      ==================================== */}
+
+      {modal === "drink" && (
+        <div
+          className="hy-overlay"
+          onClick={closeModal}
+        >
+          <section
+            className="hy-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hy-drink-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="hy-modal-heading">
+              <h2 id="hy-drink-title">
+                {editingId ? "Edit Drink" : "Add Drink"}
+              </h2>
+
+              <button
+                type="button"
+                className="hy-close-btn"
+                disabled={savingDrink}
+                onClick={closeModal}
+                aria-label="Close dialog"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              className="hy-form"
+              onSubmit={saveDrink}
+            >
+              {(writesBlocked || savingDrink) && (
+                <div className="hy-warning" role="status">
+                  {savingDrink ? "Waiting for Firebase confirmation. Keep this page open." : "Saving is paused until the connection is synchronized."}
+                </div>
+              )}
+              {formError && (
+                <div className="hy-error" role="alert">
+                  {formError}
+                </div>
+              )}
+
+              <div className="hy-form-group">
+                <label htmlFor="hy-beverage">
+                  Beverage Type
+                </label>
+
+                <select
+                  id="hy-beverage"
+                  disabled={savingDrink}
+                  value={form.beverageType}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      beverageType: event.target.value,
+                    })
+                  }
+                  required
+                >
+                  {BEVERAGES.map((beverage) => (
+                    <option
+                      key={beverage.id}
+                      value={beverage.id}
+                    >
+                      {beverage.icon} {beverage.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="hy-form-group">
+                <label htmlFor="hy-amount">
+                  Amount Consumed (ml)
+                </label>
+
+                <input
+                  id="hy-amount"
+                  disabled={savingDrink}
+                  type="number"
+                  min={MIN_DRINK_AMOUNT}
+                  max={MAX_DRINK_AMOUNT}
+                  step="1"
+                  placeholder="Enter quantity in ml"
+                  value={form.amountMl}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      amountMl: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </div>
+
+<div className="hy-form-quick">
+  {QUICK_AMOUNTS.map((amount) => (
+    <button
+      type="button"
+      key={amount}
+      disabled={savingDrink}
+      className={
+                      Number(form.amountMl) === amount
+                        ? "hy-amount-btn selected"
+                        : "hy-amount-btn"
+                    }
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        amountMl: String(amount),
+                      })
+                    }
+                  >
+                    {amount} ml
+                  </button>
+                ))}
+              </div>
+
+              <div className="hy-form-row">
+                <div className="hy-form-group">
+                  <label htmlFor="hy-date">
+                    Date
+                  </label>
+
+                  <input
+                    id="hy-date"
+                    disabled={savingDrink}
+                    type="date"
+                    max={today}
+                    value={form.date}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        date: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="hy-form-group">
+                  <label htmlFor="hy-time">
+                    Time
+                  </label>
+
+                  <input
+                    id="hy-time"
+                    disabled={savingDrink}
+                    type="time"
+                    value={form.time}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        time: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="hy-form-group">
+                <label htmlFor="hy-notes">
+                  Notes (Optional)
+                </label>
+
+                <textarea
+                  id="hy-notes"
+                  disabled={savingDrink}
+                  rows="3"
+                  maxLength={MAX_NOTES_LENGTH}
+                  placeholder="Example: After breakfast"
+                  value={form.notes}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      notes: event.target.value,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="hy-modal-actions">
+                <button
+                  type="button"
+                  className="hy-outline-btn"
+                  disabled={savingDrink}
+                  onClick={closeModal}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="hy-primary-btn"
+                  disabled={writesBlocked}
+                  aria-busy={savingDrink}
+                >
+                  {savingDrink ? (editingId ? "Updating..." : "Adding...") : editingId ? "Save Changes" : "Add Drink"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* ====================================
+          GOAL SETTINGS MODAL
+      ==================================== */}
+
+      {modal === "goal" && (
+        <div
+          className="hy-overlay"
+          onClick={closeModal}
+        >
+          <section
+            className="hy-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hy-goal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="hy-modal-heading">
+              <h2 id="hy-goal-title">
+                Hydration Goal Settings
+              </h2>
+
+              <button
+  type="button"
+  className="hy-close-btn"
+  disabled={savingDrink}
+  onClick={closeModal}
+  aria-label="Close dialog"
+>
+  ×
+</button>
+            </div>
+
+            <form
+              className="hy-form"
+              onSubmit={saveGoal}
+            >
+              {formError && (
+                <div className="hy-error" role="alert">
+                  {formError}
+                </div>
+              )}
+
+              <label className="hy-radio-card">
+                <input
+                  type="radio"
+                  name="goalMode"
+                  value="automatic"
+                  checked={
+                    goalForm.mode === "automatic"
+                  }
+                  onChange={() =>
+                    setGoalForm({
+                      ...goalForm,
+                      mode: "automatic",
+                    })
+                  }
+                />
+
+                <div>
+                  <strong>Automatic Goal</strong>
+
+                  <p>
+                    Preview of HerWell's suggested
+                    hydration goal.
+                  </p>
+                </div>
+              </label>
+
+              <label className="hy-radio-card">
+                <input
+                  type="radio"
+                  name="goalMode"
+                  value="custom"
+                  checked={goalForm.mode === "custom"}
+                  onChange={() =>
+                    setGoalForm({
+                      ...goalForm,
+                      mode: "custom",
+                    })
+                  }
+                />
+
+                <div>
+                  <strong>Custom Goal</strong>
+
+                  <p>
+                    Enter your preferred or
+                    professionally advised target.
+                  </p>
+                </div>
+              </label>
+
+              {goalForm.mode === "automatic" ? (
+                <div className="hy-suggested-goal">
+                  <span>💧</span>
+
+                  <p>Sample Automatic Goal</p>
+
+                  <h2>
+                    {PREVIEW_GOAL.toLocaleString()} ml
+                  </h2>
+
+                  <small>
+                    Personalized calculation is not
+                    implemented yet.
+                  </small>
+                </div>
+              ) : (
+                <div className="hy-form-group">
+                  <label htmlFor="hy-custom-goal">
+                    Custom Daily Goal (ml)
+                  </label>
+
+                  <input
+                    id="hy-custom-goal"
+                    type="number"
+                    min="100"
+                    max="5000"
+                    step="1"
+                    value={goalForm.amount}
+                    onChange={(event) =>
+                      setGoalForm({
+                        ...goalForm,
+                        amount: event.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="hy-warning">
+                Preview values are not personal medical
+                recommendations. Medical fluid
+                restriction checks will be implemented
+                with the adaptive goal algorithm.
+              </div>
+
+              <div className="hy-modal-actions">
+  <button
+    type="button"
+    className="hy-outline-btn"
+    disabled={savingDrink}
+    onClick={closeModal}
+  >
+    Cancel
+  </button>
+
+  <button
+    type="submit"
+    className="hy-primary-btn"
+    disabled={savingDrink}
+    aria-busy={savingDrink}
+  >
+    Save Goal
+  </button>
+</div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* ====================================
+          REMINDER SETTINGS MODAL
+      ==================================== */}
+
+      {modal === "reminder" && (
+        <div
+          className="hy-overlay"
+          onClick={closeModal}
+        >
+          <section
+            className="hy-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="hy-reminder-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="hy-modal-heading">
+              <h2 id="hy-reminder-title">
+                Reminder Settings
+              </h2>
+
+              <button
+                type="button"
+                className="hy-close-btn"
+                onClick={closeModal}
+                aria-label="Close dialog"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              className="hy-form"
+              onSubmit={saveReminderSettings}
+            >
+              {formError && (
+                <div className="hy-error" role="alert">
+                  {formError}
+                </div>
+              )}
+
+              <label className="hy-checkbox-card">
+                <input
+                  type="checkbox"
+                  checked={reminderForm.enabled}
+                  onChange={(event) =>
+                    setReminderForm({
+                      ...reminderForm,
+                      enabled: event.target.checked,
+                    })
+                  }
+                />
+
+                <div>
+                  <strong>Enable Hydration Reminders</strong>
+
+                  <p>
+                    Configure your preferred schedule.
+                  </p>
+                </div>
+              </label>
+
+              {reminderForm.enabled && (
+                <>
+                  <div className="hy-form-group">
+                    <label htmlFor="hy-interval">
+                      Reminder Interval
+                    </label>
+
+                    <select
+                      id="hy-interval"
+                      value={reminderForm.interval}
+                      onChange={(event) =>
+                        setReminderForm({
+                          ...reminderForm,
+                          interval: Number(
+                            event.target.value
+                          ),
+                        })
+                      }
+                    >
+                      <option value={30}>
+                        Every 30 Minutes
+                      </option>
+
+                      <option value={60}>
+                        Every 1 Hour
+                      </option>
+
+                      <option value={90}>
+                        Every 1.5 Hours
+                      </option>
+
+                      <option value={120}>
+                        Every 2 Hours
+                      </option>
+
+                      <option value={180}>
+                        Every 3 Hours
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="hy-form-row">
+                    <div className="hy-form-group">
+                      <label htmlFor="hy-start-time">
+                        Start Time
+                      </label>
+
+                      <input
+                        id="hy-start-time"
+                        type="time"
+                        value={reminderForm.startTime}
+                        onChange={(event) =>
+                          setReminderForm({
+                            ...reminderForm,
+                            startTime: event.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </div>
+
+                    <div className="hy-form-group">
+                      <label htmlFor="hy-end-time">
+                        End Time
+                      </label>
+
+                      <input
+                        id="hy-end-time"
+                        type="time"
+                        value={reminderForm.endTime}
+                        onChange={(event) =>
+                          setReminderForm({
+                            ...reminderForm,
+                            endTime: event.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className="hy-warning">
+                Reminder settings are currently for UI
+                testing only. Actual notifications will
+                be implemented in Phase 7.
+              </div>
+
+              <div className="hy-modal-actions">
+                <button
+                  type="button"
+                  className="hy-outline-btn"
+                  onClick={closeModal}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="hy-primary-btn"
+                >
+                  Save Settings
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

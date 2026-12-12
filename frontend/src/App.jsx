@@ -10,6 +10,7 @@ import Profile from './pages/Profile';
 import Details from './pages/Details';
 import MenstrualHealth from "./pages/MenstrualHealth";
 import Activity from "./pages/Activity";
+import Hydration from "./pages/Hydration";
 function Home() {
   return (
     <div className="website">
@@ -169,6 +170,7 @@ function App() {
       <Route path="/details" element={<Details />}/>
       <Route path="/menstrual-health" element={<MenstrualHealth />} />
       <Route path="/activity" element={<Activity />} />
+      <Route path="/hydration" element={<Hydration />} />
     </Routes>
   );
 }
