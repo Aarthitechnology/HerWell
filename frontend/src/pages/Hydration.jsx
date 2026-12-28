@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../services/firebase";
@@ -15,6 +15,19 @@ import {
 } from "firebase/firestore";
 
 import "./Hydration.css";
+import useHydrationHealth from "../hooks/useHydrationHealth";
+import { calculateAge, calculateHydrationProgress } from "../services/hydrationRecommendation";
+import {
+  SAFETY_QUESTIONS,
+  emptySafetyAnswers,
+  makeSafetyReviewKey,
+  getAutomaticGoal,
+} from "../services/hydrationGoalSession";
+
+import { getCustomGoalRange } from "../services/hydrationRecommendation";
+
+import useHydrationGoals from "../hooks/useHydrationGoals";
+import { savedForm, restoreGoal, historicalGoals } from "../services/hydrationGoalPersistence";
 
 // ========================================
 // BEVERAGE TYPES
@@ -39,10 +52,6 @@ const MIN_DRINK_AMOUNT = 1;
 const MAX_DRINK_AMOUNT = 5000;
 const MAX_NOTES_LENGTH = 300;
 
-// Temporary UI preview value.
-// The verified recommendation algorithm will replace this.
-
-const PREVIEW_GOAL = 2000;
 
 // ========================================
 // HELPER FUNCTIONS
@@ -193,6 +202,10 @@ const lastQuickAddAt = useRef(-Infinity);
 const previousAuthUid = useRef(undefined);
 const sessionVersion = useRef(0);
 const [session, setSession] = useState(0);
+const health = useHydrationHealth(uid, today, session);
+const healthAge = health.profileVerified ? calculateAge(health.profile?.dateOfBirth, new Date(today + "T12:00:00")) : null;
+const completedMinutes = health.activityLogs.filter(log => log.completed === true && log.date === today && Number.isSafeInteger(log.minutes) && log.minutes > 0 && log.minutes <= 180).reduce((sum, log) => sum + log.minutes, 0);
+
 const [online, setOnline] = useState(() => navigator.onLine);
 const [sync, setSync] = useState({ fromCache: true, pending: false });
 const [slowWrite, setSlowWrite] = useState(false);
@@ -262,11 +275,8 @@ function firebaseMessage(error, fallback) {
     default: return fallback;
   }
 }
-  const [dailyGoals, setDailyGoals] = useState(() => ({
-    [getDateKey()]: PREVIEW_GOAL,
-  }));
-
-  const [goalMode, setGoalMode] = useState("automatic");
+  // Safety answers live only in this page session until Phase 6 Step 9.
+  const [pausedReview, setPausedReview] = useState(null);
 
   const [period, setPeriod] = useState(7);
 
@@ -276,10 +286,10 @@ function firebaseMessage(error, fallback) {
 
   const [form, setForm] = useState(createEmptyForm);
 
-  const [goalForm, setGoalForm] = useState({
-    mode: "automatic",
-    amount: PREVIEW_GOAL,
-  });
+  const [goalForm, setGoalForm] = useState(() => ({
+    key: null,
+    answers: emptySafetyAnswers(),
+  }));
 
   const [reminders, setReminders] = useState({
     enabled: false,
@@ -331,17 +341,9 @@ setLogsError("");
       setFormError("");
       setAuthError("");
 
-      // Reset temporary goal settings.
-      setDailyGoals({
-        [getDateKey()]: PREVIEW_GOAL,
-      });
-
-      setGoalMode("automatic");
-
-      setGoalForm({
-        mode: "automatic",
-        amount: PREVIEW_GOAL,
-      });
+      // Never carry safety answers from one authenticated account to another.
+      setPausedReview(null);
+      setGoalForm({ key: null, answers: emptySafetyAnswers() });
 
       // Reset temporary reminder settings.
       const defaultReminders = {
@@ -377,6 +379,8 @@ setLogsError("");
 
       setUid(null);
       setLogs([]);
+      setPausedReview(null);
+      setGoalForm({ key: null, answers: emptySafetyAnswers() });
       setModal(null);
       setEditingId(null);
 
@@ -505,32 +509,44 @@ useEffect(() => {
   };
 }, []);
 // ======================================
-// INITIALIZE NEW DAY'S PREVIEW GOAL
+// AUTOMATIC PERSONALIZED GOAL (PHASE 6 STEP 7)
 // ======================================
 
+const reviewKey = makeSafetyReviewKey({ uid, session, date: today, profile: health.profile });
+const goalDataVerified = Boolean(
+  uid && !authLoading && !authError && previousAuthUid.current === uid &&
+  auth.currentUser?.uid === uid && online && health.profileVerified && today === getDateKey()
+);
+const goalStore = useHydrationGoals({
+  uid, session, date: today, profile: health.profile, verified: goalDataVerified,
+  sessionCurrent: () => sessionVersion.current === session && previousAuthUid.current === uid,
+});
+const canReview = goalStore.ready && reviewKey !== null;
+const recommendation = restoreGoal({
+  profile: health.profile, date: today, fingerprint: goalStore.fingerprint,
+  settings: goalStore.settings, snapshot: goalStore.records[today],
+  verified: canReview, paused: pausedReview === reviewKey,
+});
+const dailyGoal = recommendation.goalType === "wellnessTarget" &&
+  recommendation.goalStatus === "active" ? recommendation.goalMl : null;
+const dailyGoals = useMemo(() => {
+  if (!online || sync.fromCache || sync.pending || !goalStore.recordsVerified) return {};
+  const history = historicalGoals(goalStore.records, today);
+  return dailyGoal === null ? history : { ...history, [today]: dailyGoal };
+}, [online, sync.fromCache, sync.pending, goalStore.recordsVerified, goalStore.records, today, dailyGoal]);
+const reminderEligible = dailyGoal !== null;
+const draftAutomatic = getAutomaticGoal({
+  profile: health.profile,
+  review: { key: goalForm.key, answers: goalForm.answers, reviewedAt: "preview" },
+  reviewKey, date: today, dataVerified: canReview,
+});
+const customRange = draftAutomatic.goalStatus === "active" ? getCustomGoalRange(draftAutomatic.suggestedGoalMl) : null;
 useEffect(() => {
-  if (!uid || authLoading) return;
-
-  setDailyGoals((previous) => {
-    if (previous[today] != null) return previous;
-
-    return {
-      ...previous,
-      [today]: PREVIEW_GOAL,
-    };
-  });
-}, [today, uid, authLoading]);
-
-// Reset the preview goal mode on a new day.
-useEffect(() => {
-  setGoalMode("automatic");
-  setGoalForm({
-    mode: "automatic",
-    amount: PREVIEW_GOAL,
-  });
-}, [today]);
-
-const dailyGoal = dailyGoals[today] ?? null;
+  if (!reminderEligible) {
+    setReminders(previous => previous.enabled ? { ...previous, enabled: false } : previous);
+    setReminderForm(previous => previous.enabled ? { ...previous, enabled: false } : previous);
+  }
+}, [reminderEligible]);
 
   // ======================================
   // TODAY'S CALCULATIONS
@@ -552,20 +568,14 @@ const dailyGoal = dailyGoals[today] ?? null;
 
   const totalIntake = waterIntake + otherIntake;
 
-  const remainingIntake =
-    dailyGoal > 0
-      ? Math.max(0, dailyGoal - totalIntake)
-      : null;
-
-  const progress =
-    dailyGoal > 0
-      ? Math.round((totalIntake / dailyGoal) * 100)
-      : null;
-
-  const fillPercentage = Math.min(progress ?? 0, 100);
-
-  const goalAchieved =
-    dailyGoal > 0 && totalIntake >= dailyGoal;
+  const hydrationProgress = calculateHydrationProgress(
+    sync.fromCache || sync.pending ? null : totalIntake, recommendation
+  );
+  const remainingIntake = hydrationProgress.remainingMl;
+  const progress = hydrationProgress.progressPercent === null
+    ? null : Math.floor(hydrationProgress.progressPercent);
+  const fillPercentage = hydrationProgress.fillPercent ?? 0;
+  const goalAchieved = hydrationProgress.goalAchieved === true && !sync.fromCache && !sync.pending;
 
   // ======================================
   // PROGRESS ANALYTICS
@@ -600,7 +610,7 @@ const dailyGoal = dailyGoals[today] ?? null;
         other: intake - water,
         goal,
         hasRecords: dayLogs.length > 0,
-        achieved: goal > 0 && intake >= goal,
+        achieved: goal > 0 && intake >= goal && !sync.fromCache && !sync.pending,
       };
     });
 
@@ -680,49 +690,9 @@ const dailyGoal = dailyGoals[today] ?? null;
       breakdown,
       chartMaximum,
     };
-  }, [logs, dailyGoals, today, period]);
+  }, [logs, dailyGoals, today, period, sync.fromCache, sync.pending]);
 
-  // ======================================
-  // GOAL ACHIEVEMENT STREAK
-  // ======================================
-
-  const currentStreak = useMemo(() => {
-    let streak = 0;
-
-    function achievedOn(date) {
-      const goal = dailyGoals[date];
-
-      if (!(goal > 0)) return false;
-
-      const intake = logs
-        .filter((log) => log.date === date)
-        .reduce(
-          (total, log) => total + log.amountMl,
-          0
-        );
-
-      return intake >= goal;
-    }
-
-    // Today's incomplete goal does not
-    // immediately break yesterday's streak.
-
-    let date = achievedOn(today)
-      ? today
-      : getPreviousDate(today, 1);
-
-    const maximumDays = Object.keys(dailyGoals).length;
-
-    for (let index = 0; index < maximumDays; index++) {
-      if (!achievedOn(date)) break;
-
-      streak++;
-
-      date = getPreviousDate(date, 1);
-    }
-
-    return streak;
-  }, [logs, dailyGoals, today]);
+  // Historical goal snapshots and reliable streaks are deferred to Step 10.
 
   // ======================================
   // HISTORY
@@ -1143,52 +1113,62 @@ async function deleteDrink(id) {
   // ======================================
 
   function openGoalSettings() {
-    if (drinkWriteLock.current) return;
+    if (drinkWriteLock.current || !canReview) return;
     clearMessages();
-
-    setGoalForm({
-      mode: goalMode,
-      amount: dailyGoal ?? PREVIEW_GOAL,
-    });
-
+    setGoalForm({ key: reviewKey, ...savedForm(goalStore.settings) });
     setModal("goal");
   }
 
-  function saveGoal(event) {
-    event.preventDefault();
-    if (drinkWriteLock.current) return;
-
+  async function changeSafetyAnswer(key, value) {
+    if (drinkWriteLock.current || !canReview || goalForm.key !== reviewKey) return;
+    if (goalForm.answers[key] === value) return;
+    setGoalForm(previous => ({
+      ...previous,
+      answers: { ...previous.answers, [key]: value },
+    }));
+    setPausedReview(reviewKey);
     setFormError("");
-
-    const amount =
-      goalForm.mode === "automatic"
-        ? PREVIEW_GOAL
-        : Number(goalForm.amount);
-
-    // Temporary UI input limits.
-    // Final safety rules will be implemented later.
-
-    if (
-      !Number.isInteger(amount) ||
-      amount < 100 ||
-      amount > 5000
-    ) {
-      setFormError(
-        "Enter a whole number between 100 and 5,000 ml."
-      );
+    // Invalidate an already-confirmed review, even if the user later cancels.
+    if (!dailyGoal) return;
+    const token = beginWrite("goal");
+    if (!token) {
+      setFormError("Could not save the pause. Reconfirm your current safety answers when connected.");
       return;
     }
+    try {
+      const result = await goalStore.pauseGoal(goalForm);
+      if (isCurrentWrite(token)) setGoalForm(previous => ({ ...previous, revision: result.revision }));
+    } catch (error) {
+      if (isCurrentWrite(token)) setFormError("Goal paused on this page, but the server pause failed. Reopen Goal Settings and confirm your current answers. " + error.message);
+    } finally {
+      finishWrite(token);
+    }
+  }
 
-    setDailyGoals((previous) => ({
-      ...previous,
-      [today]: amount,
-    }));
-
-    setGoalMode(goalForm.mode);
-
-    setSuccess("Today's preview goal updated.");
-
-    closeModal();
+  async function saveGoal(event) {
+    event.preventDefault();
+    if (drinkWriteLock.current) return;
+    setFormError("");
+    if (!canReview || goalForm.key !== reviewKey || getDateKey() !== today) {
+      setFormError("Health information or date changed. Close and reopen Goal Settings.");
+      return;
+    }
+    const token = beginWrite("goal");
+    if (!token) return;
+    try {
+      const result = await goalStore.saveGoal(goalForm);
+      if (isCurrentWrite(token)) {
+        setPausedReview(null);
+        setSuccess(result.goal.goalStatus === "active"
+          ? "Goal settings and today's goal saved successfully."
+          : "Safety answers saved. No active wellness goal is assigned.");
+        setModal(null);
+      }
+    } catch (error) {
+      if (isCurrentWrite(token)) setFormError(error.code ? firebaseMessage(error, "Unable to save goal settings.") : error.message);
+    } finally {
+      finishWrite(token);
+    }
   }
 
   // ======================================
@@ -1199,8 +1179,8 @@ async function deleteDrink(id) {
     if (drinkWriteLock.current) return;
     clearMessages();
 
+    if (!reminderEligible) return;
     setReminderForm({ ...reminders });
-
     setModal("reminder");
   }
 
@@ -1209,6 +1189,11 @@ async function deleteDrink(id) {
     if (drinkWriteLock.current) return;
 
     setFormError("");
+
+    if (reminderForm.enabled && (!reminderEligible || !navigator.onLine || getDateKey() !== today)) {
+      setFormError("An active, verified wellness goal is required to enable reminder previews.");
+      return;
+    }
 
     if (
       reminderForm.enabled &&
@@ -1251,13 +1236,13 @@ async function deleteDrink(id) {
       messages.push({
         icon: "🎉",
         title: "Recorded goal reached",
-        text: "You have reached today's preview fluid intake goal. There is no need to drink extra just to increase your score.",
+        text: "You have reached today's recorded beverage goal. There is no need to drink extra for a higher score.",
       });
     } else if (progress !== null) {
       messages.push({
         icon: "📊",
         title: "Today's progress",
-        text: `You have recorded ${progress}% of today's preview goal.`,
+        text: `You have recorded ${progress}% of today's active goal.`,
       });
     }
 
@@ -1269,16 +1254,6 @@ async function deleteDrink(id) {
       });
     }
 
-    if (currentStreak > 0) {
-      messages.push({
-        icon: "🔥",
-        title: "Goal consistency",
-        text: `You have reached your recorded goal for ${currentStreak} consecutive day${
-          currentStreak === 1 ? "" : "s"
-        }.`,
-      });
-    }
-
     return messages;
   }, [
     totalIntake,
@@ -1286,7 +1261,6 @@ async function deleteDrink(id) {
     progress,
     waterIntake,
     otherIntake,
-    currentStreak,
   ]);
 
   // ======================================
@@ -1490,7 +1464,7 @@ return (
             <h1>Hydration Tracker</h1>
 
             <p className="hy-description">
-              Track your daily fluid intake and build
+              Track your recorded beverages and build
               consistent hydration habits.
             </p>
           </div>
@@ -1505,21 +1479,18 @@ return (
           </button>
         </header>
 
-        {/* TEMPORARY PREVIEW NOTICE */}
-
         <div className="hy-preview-notice">
-  Water and custom beverage records are saved in
-  Firebase. Drink records can be added, edited and
-  deleted. Goal and reminder settings are still
-  temporary. The displayed goal is sample data,
-  not a personal health recommendation.
-</div>
+          Drink records, goal preferences and daily goals are saved in Firebase.
+          Confirm current safety answers each new day. Today's confirmed goal is restored
+          after refreshing when health information still matches.
+          {goalStore.error && <p role="alert">Goal data could not synchronize. Refresh when online.</p>}
+        </div>
         {/* STATUS MESSAGES */}
         {(!online || sync.fromCache || sync.pending || savingDrink) && (
           <div className="hy-preview-notice" role="status" aria-live="polite">
             {!online ? "Offline. Records may be incomplete. New writes are paused. " :
               sync.fromCache ? "Waiting for server synchronization. Cached records may be incomplete. " : ""}
-            {operation && ({ quick: "Adding water...", add: "Adding drink...", update: "Updating drink...", delete: "Deleting drink..." }[operation.kind])}
+            {operation && ({ quick: "Adding water...", add: "Adding drink...", update: "Updating drink...", delete: "Deleting drink...", goal: "Saving goal settings..." }[operation.kind])}
             {(sync.pending || slowWrite) && " Waiting for Firebase confirmation. Changes may appear before they are saved. Do not submit again or reload until confirmed."}
           </div>
         )}
@@ -1554,7 +1525,7 @@ return (
             <span className="hy-stat-icon">🎯</span>
 
             <div>
-              <p>Daily Goal</p>
+              <p>Daily Hydration Goal</p>
 
               <h2>
                 {dailyGoal
@@ -1651,11 +1622,29 @@ return (
                 <button
                   type="button"
                   className="hy-outline-btn"
-                  disabled={savingDrink}
-                   onClick={openGoalSettings}
+                  disabled={savingDrink || !canReview}
+                  onClick={openGoalSettings}
                 >
                   ⚙️ Goal Settings
                 </button>
+              </div>
+
+              <div className={dailyGoal === null ? "hy-warning" : "hy-preview-notice"} role="status">
+                <strong>{dailyGoal !== null ? (recommendation.goalMode === "custom" ? "Custom wellness goal" : "Automatic wellness goal") : "No active goal"}</strong>
+                <p>{recommendation.recommendationReason}</p>
+                {recommendation.suggestedGoalMl !== null && dailyGoal === null && (
+                  <p>Educational age-group reference: {recommendation.suggestedGoalMl.toLocaleString()} ml.
+                    This is not an active target.</p>
+                )}
+                {dailyGoal === null && !canReview && (
+                  <p>Check your Personal Details and wait for an online, verified profile.</p>
+                )}
+                {dailyGoal === null && canReview && (
+                  <p>Review your safety answers in Goal Settings if needed. You can still record drinks without a goal.</p>
+                )}
+                {dailyGoal !== null && (
+                  <p>Counts all recorded beverages. This wellness target is not a medical prescription.</p>
+                )}
               </div>
 
               <div className="hy-hydration-overview">
@@ -1754,7 +1743,7 @@ return (
                     <span>🥤</span>
 
                     <div>
-                      <p>Total Fluid Intake</p>
+                      <p>Total Recorded Beverages</p>
 
                       <h3>
                         {totalIntake.toLocaleString()} ml
@@ -1768,12 +1757,8 @@ return (
                     <div>
                       <p>Goal Achievement Streak</p>
 
-                      <h3>
-                        {currentStreak}{" "}
-                        {currentStreak === 1
-                          ? "Day"
-                          : "Days"}
-                      </h3>
+                      <h3>—</h3>
+                      <small>Streak calculation will be added later.</small>
                     </div>
                   </div>
                 </div>
@@ -1793,7 +1778,7 @@ return (
               {goalAchieved && (
                 <div className="hy-goal-achieved">
                   🎉 You have reached today's recorded
-                  fluid intake goal.
+                  beverage goal.
                 </div>
               )}
             </section>
@@ -1930,6 +1915,10 @@ return (
               <div className="hy-section-heading">
                 <div>
                   <h2>Wellness Guidance</h2>
+                  <p role="status">{health.loading ? "Connecting health information…" : health.error ? "Some health information could not be loaded." : !health.synchronized || !online ? "Waiting for verified health information." : !health.profileVerified ? "Personal Details document is missing." : "Health information connected."}</p>
+                  {health.profileVerified && online && <p>{healthAge === null ? "Valid date of birth required." : `Age: ${healthAge} years`}</p>}
+                  {health.contextVerified && online && <p>Completed activity today: {completedMinutes} minutes. Recorded periods: {health.periods.length}.</p>}
+
 
                   <p>
                     General tips for daily hydration.
@@ -1937,6 +1926,12 @@ return (
                 </div>
               </div>
 
+              {dailyGoal === null ? (
+                <div className="hy-warning">
+                  Goal-based suggestions are paused. Follow appropriate healthcare guidance.
+                  You can continue logging the beverages you have consumed.
+                </div>
+              ) : (
               <div className="hy-guidance-grid">
                 <article className="hy-guidance-card">
                   <span>🧘‍♀️</span>
@@ -1973,6 +1968,7 @@ return (
                   </small>
                 </article>
               </div>
+              )}
             </section>
 
             {/* REMINDER SETTINGS */}
@@ -1990,8 +1986,8 @@ return (
                 <button
                   type="button"
                   className="hy-outline-btn"
-                  disabled={savingDrink}
-                   onClick={openReminderSettings}
+                  disabled={savingDrink || !reminderEligible}
+                  onClick={openReminderSettings}
                 >
                   ⚙️ Configure
                 </button>
@@ -2004,12 +2000,12 @@ return (
 
                 <div>
                   <h3>
-                    {reminders.enabled
+                    {reminderEligible && reminders.enabled
                       ? "Reminders Enabled in Preview"
                       : "Reminders Disabled"}
                   </h3>
 
-                  {reminders.enabled ? (
+                  {reminderEligible && reminders.enabled ? (
                     <p>
                       Every {reminders.interval} minutes
                       from{" "}
@@ -2019,8 +2015,9 @@ return (
                     </p>
                   ) : (
                     <p>
-                      Configure your preferred reminder
-                      schedule.
+                      {reminderEligible
+                        ? "Configure your preferred reminder schedule."
+                        : "Reminder previews require an active wellness goal."}
                     </p>
                   )}
 
@@ -2131,8 +2128,9 @@ return (
                   <p>Goal Achieved</p>
 
                   <h3>
-                    {analytics.achievedDays}/
-                    {analytics.goalDays}
+                    {analytics.goalDays > 0
+                      ? `${analytics.achievedDays}/${analytics.goalDays}`
+                      : "—"}
                   </h3>
                 </div>
 
@@ -2151,7 +2149,7 @@ return (
                   <span>🔥</span>
                   <p>Current Streak</p>
 
-                  <h3>{currentStreak} Days</h3>
+                  <h3>—</h3>
                 </div>
               </div>
             </section>
@@ -2234,8 +2232,8 @@ return (
               </div>
 
               <p className="hy-footnote">
-                Days without records do not confirm that
-                no fluids were consumed.
+                Days without records do not confirm that no fluids were consumed.
+                Historical comparisons use each day's saved active goal. Days without a saved goal are excluded.
               </p>
             </section>
 
@@ -2244,7 +2242,7 @@ return (
             <section className="hy-section-card">
               <div className="hy-section-heading">
                 <div>
-                  <h2>Fluid Intake Breakdown</h2>
+                  <h2>Recorded Beverage Breakdown</h2>
 
                   <p>Last {period} days</p>
                 </div>
@@ -2446,7 +2444,7 @@ return (
 
                       {group.goal !== null && (
                         <div className="hy-history-goal">
-                          Daily goal:{" "}
+                          Saved daily goal:{" "}
                           {group.goal.toLocaleString()} ml
                           {" · "}
                           {Math.round(
@@ -2736,101 +2734,129 @@ return (
                 </div>
               )}
 
-              <label className="hy-radio-card">
-                <input
-                  type="radio"
-                  name="goalMode"
-                  value="automatic"
-                  checked={
-                    goalForm.mode === "automatic"
-                  }
-                  onChange={() =>
-                    setGoalForm({
-                      ...goalForm,
-                      mode: "automatic",
-                    })
-                  }
-                />
+              <div className="hy-suggested-goal">
+                <p>Personalized hydration goal</p>
+                <small>
+                  Review your safety answers,
+                  then choose automatic or custom.
+                </small>
+              </div>
 
-                <div>
-                  <strong>Automatic Goal</strong>
-
-                  <p>
-                    Preview of HerWell's suggested
-                    hydration goal.
-                  </p>
+              {SAFETY_QUESTIONS.map(({ key, label }) => (
+                <div className="hy-form-group" key={key}>
+                  <label htmlFor={`hy-safety-${key}`}>{label}</label>
+                  <select
+                    id={`hy-safety-${key}`}
+                    disabled={savingDrink || !canReview}
+                    value={goalForm.answers[key]}
+                    onChange={(event) => changeSafetyAnswer(key, event.target.value)}
+                  >
+                    <option value="unknown">Not sure / prefer not to answer</option>
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
                 </div>
-              </label>
+              ))}
 
-              <label className="hy-radio-card">
-                <input
-                  type="radio"
-                  name="goalMode"
-                  value="custom"
-                  checked={goalForm.mode === "custom"}
-                  onChange={() =>
-                    setGoalForm({
-                      ...goalForm,
-                      mode: "custom",
-                    })
+              <div className="hy-form-group">
+
+                <label htmlFor="hy-goal-mode">
+                  Daily Goal Mode
+                </label>
+
+                <select
+                  id="hy-goal-mode"
+                  disabled={savingDrink || !canReview}
+                  value={
+                    goalForm.mode || "automatic"
                   }
-                />
+                  onChange={event => {
+                    setGoalForm(previous => ({
+                      ...previous,
+                      mode: event.target.value,
+                    }));
 
-                <div>
-                  <strong>Custom Goal</strong>
+                    setFormError("");
+                  }}
+                >
+                  <option value="automatic">
+                    Automatic suggested goal
+                  </option>
 
-                  <p>
-                    Enter your preferred or
-                    professionally advised target.
-                  </p>
-                </div>
-              </label>
+                  <option
+                    value="custom"
+                    disabled={!customRange}
+                  >
+                    Custom daily goal
+                  </option>
+                </select>
 
-              {goalForm.mode === "automatic" ? (
-                <div className="hy-suggested-goal">
-                  <span>💧</span>
-
-                  <p>Sample Automatic Goal</p>
-
-                  <h2>
-                    {PREVIEW_GOAL.toLocaleString()} ml
-                  </h2>
-
+                {customRange ? (
                   <small>
-                    Personalized calculation is not
-                    implemented yet.
+                    Suggested goal:{" "}
+                    {draftAutomatic.suggestedGoalMl
+                      .toLocaleString()} ml
                   </small>
-                </div>
-              ) : (
+                ) : (
+                  <small>
+                    Custom goals require eligible,
+                    verified health information
+                    and current safety answers.
+                  </small>
+                )}
+
+              </div>
+
+              {goalForm.mode === "custom" && (
                 <div className="hy-form-group">
+
                   <label htmlFor="hy-custom-goal">
                     Custom Daily Goal (ml)
                   </label>
 
                   <input
                     id="hy-custom-goal"
-                    type="number"
-                    min="100"
-                    max="5000"
-                    step="1"
-                    value={goalForm.amount}
-                    onChange={(event) =>
-                      setGoalForm({
-                        ...goalForm,
+                    type="text"
+                    inputMode="numeric"
+                    disabled={!customRange || savingDrink || !canReview}
+                    placeholder="Enter whole-number amount"
+                    value={goalForm.amount || ""}
+                    onChange={event => {
+                      setGoalForm(previous => ({
+                        ...previous,
                         amount: event.target.value,
-                      })
-                    }
-                    required
+                      }));
+
+                      setFormError("");
+                    }}
                   />
+
+                  {customRange ? (
+                    <small>
+                      Application range:{" "}
+                      {customRange.min}{" to "}{customRange.max} ml.
+                      Not a medical safety range.
+                    </small>
+                  ) : (
+                    <small>
+                      No custom target can be
+                      assigned with the current
+                      safety answers.
+                    </small>
+                  )}
+
                 </div>
               )}
 
               <div className="hy-warning">
-                Preview values are not personal medical
-                recommendations. Medical fluid
-                restriction checks will be implemented
-                with the adaptive goal algorithm.
+                Answer truthfully. If information is uncertain or a fluid restriction applies,
+                HerWell may not assign a goal. A change to any answer pauses the previous goal
+                until you confirm again. Confirmed answers are saved privately in your account. Cancel discards unconfirmed answers.
               </div>
+
+              {(!canReview || goalForm.key !== reviewKey) && (
+                <p role="status">Health information or the date changed. Close and reopen Goal Settings after verification.</p>
+              )}
 
               <div className="hy-modal-actions">
   <button
@@ -2845,10 +2871,10 @@ return (
   <button
     type="submit"
     className="hy-primary-btn"
-    disabled={savingDrink}
+    disabled={savingDrink || !canReview || goalForm.key !== reviewKey}
     aria-busy={savingDrink}
   >
-    Save Goal
+    {savingDrink ? "Saving..." : "Confirm & Save Goal"}
   </button>
 </div>
             </form>
@@ -2900,7 +2926,8 @@ return (
               <label className="hy-checkbox-card">
                 <input
                   type="checkbox"
-                  checked={reminderForm.enabled}
+                  checked={reminderEligible && reminderForm.enabled}
+                  disabled={!reminderEligible}
                   onChange={(event) =>
                     setReminderForm({
                       ...reminderForm,
@@ -3030,3 +3057,4 @@ return (
     </div>
   );
 }
+
