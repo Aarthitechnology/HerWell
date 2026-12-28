@@ -27,6 +27,7 @@ import {
 import { getCustomGoalRange } from "../services/hydrationRecommendation";
 
 import useHydrationGoals from "../hooks/useHydrationGoals";
+import { DEFAULT_REMINDERS, readReminderSettings, validSchedule } from "../services/hydrationReminder";
 import { savedForm, restoreGoal, historicalGoals } from "../services/hydrationGoalPersistence";
 
 // ========================================
@@ -291,16 +292,7 @@ function firebaseMessage(error, fallback) {
     answers: emptySafetyAnswers(),
   }));
 
-  const [reminders, setReminders] = useState({
-    enabled: false,
-    interval: 120,
-    startTime: "07:00",
-    endTime: "21:00",
-  });
-
-  const [reminderForm, setReminderForm] = useState({
-    ...reminders,
-  });
+  const [reminderForm, setReminderForm] = useState({ ...DEFAULT_REMINDERS });
 
   const [historyDate, setHistoryDate] = useState("");
 
@@ -345,16 +337,7 @@ setLogsError("");
       setPausedReview(null);
       setGoalForm({ key: null, answers: emptySafetyAnswers() });
 
-      // Reset temporary reminder settings.
-      const defaultReminders = {
-        enabled: false,
-        interval: 120,
-        startTime: "07:00",
-        endTime: "21:00",
-      };
-
-      setReminders(defaultReminders);
-      setReminderForm(defaultReminders);
+      setReminderForm({ ...DEFAULT_REMINDERS });
 
       if (user) {
         setUid(user.uid);
@@ -535,19 +518,14 @@ const dailyGoals = useMemo(() => {
   return dailyGoal === null ? history : { ...history, [today]: dailyGoal };
 }, [online, sync.fromCache, sync.pending, goalStore.recordsVerified, goalStore.records, today, dailyGoal]);
 const reminderEligible = dailyGoal !== null;
+const reminders = readReminderSettings(goalStore.settings?.reminders);
+const canConfigureReminders = goalStore.preferencesReady;
 const draftAutomatic = getAutomaticGoal({
   profile: health.profile,
   review: { key: goalForm.key, answers: goalForm.answers, reviewedAt: "preview" },
   reviewKey, date: today, dataVerified: canReview,
 });
 const customRange = draftAutomatic.goalStatus === "active" ? getCustomGoalRange(draftAutomatic.suggestedGoalMl) : null;
-useEffect(() => {
-  if (!reminderEligible) {
-    setReminders(previous => previous.enabled ? { ...previous, enabled: false } : previous);
-    setReminderForm(previous => previous.enabled ? { ...previous, enabled: false } : previous);
-  }
-}, [reminderEligible]);
-
   // ======================================
   // TODAY'S CALCULATIONS
   // ======================================
@@ -1127,6 +1105,7 @@ async function deleteDrink(id) {
       answers: { ...previous.answers, [key]: value },
     }));
     setPausedReview(reviewKey);
+    window.dispatchEvent(new CustomEvent("herwell:hydration-safety", { detail: { uid, date: today, pending: true } }));
     setFormError("");
     // Invalidate an already-confirmed review, even if the user later cancels.
     if (!dailyGoal) return;
@@ -1159,6 +1138,7 @@ async function deleteDrink(id) {
       const result = await goalStore.saveGoal(goalForm);
       if (isCurrentWrite(token)) {
         setPausedReview(null);
+        window.dispatchEvent(new CustomEvent("herwell:hydration-safety", { detail: { uid, date: today, pending: false } }));
         setSuccess(result.goal.goalStatus === "active"
           ? "Goal settings and today's goal saved successfully."
           : "Safety answers saved. No active wellness goal is assigned.");
@@ -1176,47 +1156,37 @@ async function deleteDrink(id) {
   // ======================================
 
   function openReminderSettings() {
-    if (drinkWriteLock.current) return;
+    if (drinkWriteLock.current || !canConfigureReminders) return;
     clearMessages();
-
-    if (!reminderEligible) return;
     setReminderForm({ ...reminders });
     setModal("reminder");
   }
 
-  function saveReminderSettings(event) {
+  async function saveReminderSettings(event) {
     event.preventDefault();
     if (drinkWriteLock.current) return;
-
     setFormError("");
-
-    if (reminderForm.enabled && (!reminderEligible || !navigator.onLine || getDateKey() !== today)) {
-      setFormError("An active, verified wellness goal is required to enable reminder previews.");
+    let values = { ...reminderForm, interval: Number(reminderForm.interval) };
+    if (!validSchedule(values) && !values.enabled) {
+      values = { ...reminders, enabled: false, revision: reminderForm.revision };
+    }
+    if (!validSchedule(values)) {
+      setFormError("Select a valid interval and an end time later than the start time.");
       return;
     }
-
-    if (
-      reminderForm.enabled &&
-      (!reminderForm.startTime ||
-        !reminderForm.endTime ||
-        reminderForm.startTime >= reminderForm.endTime)
-    ) {
-      setFormError(
-        "End time must be later than start time."
-      );
-      return;
+    const token = beginWrite("reminder");
+    if (!token) return;
+    try {
+      await goalStore.saveReminders(values);
+      if (isCurrentWrite(token)) {
+        setSuccess("Reminder settings saved to Firebase.");
+        setModal(null);
+      }
+    } catch (error) {
+      if (isCurrentWrite(token)) setFormError(error.code ? firebaseMessage(error, "Unable to save reminders.") : error.message);
+    } finally {
+      finishWrite(token);
     }
-
-    setReminders({
-      ...reminderForm,
-      interval: Number(reminderForm.interval),
-    });
-
-    setSuccess(
-      "Preview reminder settings updated."
-    );
-
-    closeModal();
   }
 
   // ======================================
@@ -1490,7 +1460,7 @@ return (
           <div className="hy-preview-notice" role="status" aria-live="polite">
             {!online ? "Offline. Records may be incomplete. New writes are paused. " :
               sync.fromCache ? "Waiting for server synchronization. Cached records may be incomplete. " : ""}
-            {operation && ({ quick: "Adding water...", add: "Adding drink...", update: "Updating drink...", delete: "Deleting drink...", goal: "Saving goal settings..." }[operation.kind])}
+            {operation && ({ quick: "Adding water...", add: "Adding drink...", update: "Updating drink...", delete: "Deleting drink...", goal: "Saving goal settings...", reminder: "Saving reminders..." }[operation.kind])}
             {(sync.pending || slowWrite) && " Waiting for Firebase confirmation. Changes may appear before they are saved. Do not submit again or reload until confirmed."}
           </div>
         )}
@@ -1986,7 +1956,7 @@ return (
                 <button
                   type="button"
                   className="hy-outline-btn"
-                  disabled={savingDrink || !reminderEligible}
+                  disabled={savingDrink || !canConfigureReminders}
                   onClick={openReminderSettings}
                 >
                   ⚙️ Configure
@@ -2000,30 +1970,18 @@ return (
 
                 <div>
                   <h3>
-                    {reminderEligible && reminders.enabled
-                      ? "Reminders Enabled in Preview"
-                      : "Reminders Disabled"}
+                    {!reminders.enabled ? "Reminders Disabled" :
+                      !reminderEligible || goalAchieved || sync.fromCache || sync.pending ? "Reminders Paused" : "Reminders Enabled"}
                   </h3>
-
-                  {reminderEligible && reminders.enabled ? (
-                    <p>
-                      Every {reminders.interval} minutes
-                      from{" "}
-                      {formatTime(reminders.startTime)}{" "}
-                      to{" "}
-                      {formatTime(reminders.endTime)}
-                    </p>
-                  ) : (
-                    <p>
-                      {reminderEligible
-                        ? "Configure your preferred reminder schedule."
-                        : "Reminder previews require an active wellness goal."}
-                    </p>
-                  )}
-
+                  {reminders.enabled ? (
+                    <p>Every {reminders.interval} minutes from {formatTime(reminders.startTime)} to {formatTime(reminders.endTime)}</p>
+                  ) : <p>Configure your preferred reminder schedule.</p>}
                   <small>
-                    Actual notifications are not
-                    implemented yet.
+                    {reminders.enabled && !reminderEligible
+                      ? "Paused until today's wellness goal is verified."
+                      : reminders.enabled && goalAchieved
+                        ? "Paused because today's recorded goal is reached."
+                        : "In-app reminders appear on signed-in pages while HerWell is visible."}
                   </small>
                 </div>
               </div>
@@ -2926,8 +2884,8 @@ return (
               <label className="hy-checkbox-card">
                 <input
                   type="checkbox"
-                  checked={reminderEligible && reminderForm.enabled}
-                  disabled={!reminderEligible}
+                  checked={reminderForm.enabled}
+                  disabled={savingDrink || !canConfigureReminders}
                   onChange={(event) =>
                     setReminderForm({
                       ...reminderForm,
@@ -2954,6 +2912,7 @@ return (
 
                     <select
                       id="hy-interval"
+                      disabled={savingDrink}
                       value={reminderForm.interval}
                       onChange={(event) =>
                         setReminderForm({
@@ -2994,6 +2953,7 @@ return (
 
                       <input
                         id="hy-start-time"
+                        disabled={savingDrink}
                         type="time"
                         value={reminderForm.startTime}
                         onChange={(event) =>
@@ -3013,6 +2973,7 @@ return (
 
                       <input
                         id="hy-end-time"
+                        disabled={savingDrink}
                         type="time"
                         value={reminderForm.endTime}
                         onChange={(event) =>
@@ -3029,9 +2990,7 @@ return (
               )}
 
               <div className="hy-warning">
-                Reminder settings are currently for UI
-                testing only. Actual notifications will
-                be implemented in Phase 7.
+                Your schedule is saved in Firebase. Alerts appear while HerWell is open and visible; they pause without a verified active goal or after the recorded goal is reached. Closed-tab notifications are not supported.
               </div>
 
               <div className="hy-modal-actions">
@@ -3046,8 +3005,9 @@ return (
                 <button
                   type="submit"
                   className="hy-primary-btn"
+                  disabled={savingDrink || !canConfigureReminders}
                 >
-                  Save Settings
+                  {savingDrink ? "Saving..." : "Save Settings"}
                 </button>
               </div>
             </form>

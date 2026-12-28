@@ -1,0 +1,25 @@
+﻿.herwell-reminder-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1100;
+  width: min(390px, calc(100vw - 40px));
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #cae2eb;
+  border-left: 5px solid #65a9c0;
+  border-radius: 16px;
+  background: #f6fbfd;
+  color: #304952;
+  box-shadow: 0 8px 30px #29434d22;
+  text-align: left;
+}
+.herwell-reminder-toast-content { flex: 1; min-width: 0; }
+.herwell-reminder-toast strong { font-size: 17px; }
+.herwell-reminder-toast p { margin: 8px 0 14px; line-height: 1.5; font-size: 14px; }
+.herwell-reminder-toast-content button {
+  background: #357e96; color: white; padding: 9px 15px; border: 0; border-radius: 9px; font-weight: 600;
+}
+.herwell-reminder-close { background: transparent; border: 0; color: #304952; font-size: 18px; padding: 2px 6px; }

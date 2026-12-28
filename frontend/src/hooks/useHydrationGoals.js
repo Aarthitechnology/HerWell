@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { collection, doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../services/firebase";
+import { readReminderSettings, validSchedule } from "../services/hydrationReminder";
 import { ALGORITHM_VERSION, SAFETY_VERSION } from "../services/hydrationRecommendation";
 import { localDateKey, profileKey, profileFingerprint, prepareGoal, goalSnapshot, pendingGoal } from "../services/hydrationGoalPersistence";
 
@@ -103,8 +104,30 @@ export default function useHydrationGoals({ uid, session, date, profile, verifie
     return { revision, goal: result?.goal };
   }
 
+  const preferencesReady = Boolean(data?.prefs?.verified && current());
+
+  async function saveReminders(form) {
+    if (!preferencesReady || !current()) throw Error("Wait for online, synchronized preferences.");
+    if (!validSchedule(form)) throw Error("Select a valid interval and an end time later than the start.");
+    const ref = doc(db, "users", uid, "wellnessPreferences", "hydration");
+    const reminders = {
+      enabled: form.enabled, interval: form.interval,
+      startTime: form.startTime, endTime: form.endTime,
+      revision: globalThis.crypto.randomUUID(),
+    };
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      if (!current() || readReminderSettings(snap.data()?.reminders).revision !== form.revision) {
+        throw Error("Reminder settings or the date changed. Close and reopen Reminder Settings.");
+      }
+      tx.set(ref, {
+        reminders, updatedAt: serverTimestamp(), ...(!snap.exists() ? { createdAt: serverTimestamp() } : {}),
+      }, { merge: true });
+    });
+  }
+
   return {
-    settings, records, fingerprint, ready, recordsVerified, error,
+    settings, records, fingerprint, ready, recordsVerified, error, preferencesReady, saveReminders,
     saveGoal: form => write(form),
     pauseGoal: form => write(form, true),
   };

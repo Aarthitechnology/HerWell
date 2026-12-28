@@ -11,6 +11,7 @@ import Details from './pages/Details';
 import MenstrualHealth from "./pages/MenstrualHealth";
 import Activity from "./pages/Activity";
 import Hydration from "./pages/Hydration";
+import HydrationReminderHost from "./components/HydrationReminderHost";
 function Home() {
   return (
     <div className="website">
@@ -161,6 +162,8 @@ function Home() {
 
 function App() {
   return (
+    <>
+    <HydrationReminderHost />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
@@ -172,6 +175,7 @@ function App() {
       <Route path="/activity" element={<Activity />} />
       <Route path="/hydration" element={<Hydration />} />
     </Routes>
+    </>
   );
 }
 
