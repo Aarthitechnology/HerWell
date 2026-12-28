@@ -1253,6 +1253,29 @@
   overflow-wrap: anywhere;
 }
 
+/* PHASE 9 - ANALYTICS DETAIL */
+.hy-chart-row {
+  grid-template-columns: 70px minmax(0, 1fr) minmax(100px, 140px);
+}
+.hy-chart-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hy-chart-detail strong { color: var(--hy-heading); font-size: 12px; }
+.hy-chart-detail small { font-size: 11px; line-height: 1.4; }
+.hy-time-pattern { display: grid; gap: 18px; }
+.hy-time-pattern-row { display: grid; gap: 8px; min-width: 0; }
+.hy-time-pattern-label {
+  display: flex; justify-content: space-between; align-items: baseline;
+  flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--hy-text);
+}
+.hy-time-pattern-label strong { font-size: 13px; color: var(--hy-heading); }
+.hy-time-pattern .hy-progress-track { height: 12px; }
+.hy-trend-card strong { margin-top: 12px; }
+.hy-trend-card p { overflow-wrap: anywhere; }
+.hy-intake-card small { display: block; }
+
 /* ========================================
    FLUID INTAKE BREAKDOWN
 ======================================== */
@@ -2201,7 +2224,7 @@
   }
 
   .hy-chart-row {
-    grid-template-columns: 47px minmax(0, 1fr) 58px;
+    grid-template-columns: 47px minmax(0, 1fr) 94px;
     gap: 8px;
   }
 

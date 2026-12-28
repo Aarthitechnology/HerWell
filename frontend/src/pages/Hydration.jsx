@@ -18,6 +18,7 @@ import "./Hydration.css";
 import useHydrationHealth from "../hooks/useHydrationHealth";
 import { calculateAge, calculateHydrationProgress } from "../services/hydrationRecommendation";
 import { buildHydrationGuidance } from "../services/hydrationWellnessGuidance";
+import { buildHydrationAnalytics, buildRecordedHabitInsights } from "../services/hydrationAnalytics";
 import {
   SAFETY_QUESTIONS,
   emptySafetyAnswers,
@@ -99,14 +100,6 @@ function getBeverage(type) {
     BEVERAGES.find((item) => item.id === type) ||
     BEVERAGES[BEVERAGES.length - 1]
   );
-}
-
-function getPreviousDate(date, days) {
-  const result = new Date(`${date}T12:00:00`);
-
-  result.setDate(result.getDate() - days);
-
-  return getDateKey(result);
 }
 
 function createEmptyForm() {
@@ -562,118 +555,19 @@ const customRange = draftAutomatic.goalStatus === "active" ? getCustomGoalRange(
   // PROGRESS ANALYTICS
   // ======================================
 
-  const analytics = useMemo(() => {
-    const days = Array.from({ length: period }, (_, index) => {
-      const date = getPreviousDate(
-        today,
-        period - index - 1
-      );
-
-      const dayLogs = logs.filter(
-        (log) => log.date === date
-      );
-
-      const intake = dayLogs.reduce(
-        (total, log) => total + log.amountMl,
-        0
-      );
-
-      const water = dayLogs
-        .filter((log) => log.beverageType === "water")
-        .reduce((total, log) => total + log.amountMl, 0);
-
-      const goal = dailyGoals[date] ?? null;
-
-      return {
-        date,
-        intake,
-        water,
-        other: intake - water,
-        goal,
-        hasRecords: dayLogs.length > 0,
-        achieved: goal > 0 && intake >= goal && !sync.fromCache && !sync.pending,
-      };
-    });
-
-    const recordedDays = days.filter(
-      (day) => day.hasRecords
-    ).length;
-
-    const total = days.reduce(
-      (sum, day) => sum + day.intake,
-      0
-    );
-
-    const water = days.reduce(
-      (sum, day) => sum + day.water,
-      0
-    );
-
-    const goalDays = days.filter(
-      (day) => day.goal > 0
-    ).length;
-
-    const achievedDays = days.filter(
-      (day) => day.achieved
-    ).length;
-
-    const average =
-      recordedDays > 0
-        ? Math.round(total / recordedDays)
-        : 0;
-
-    const achievementRate =
-      goalDays > 0
-        ? Math.round((achievedDays / goalDays) * 100)
-        : null;
-
-    const startDate = getPreviousDate(
-      today,
-      period - 1
-    );
-
-    const periodLogs = logs.filter(
-      (log) =>
-        log.date >= startDate && log.date <= today
-    );
-
-    const breakdown = BEVERAGES.map((beverage) => ({
-      ...beverage,
-      amount: periodLogs
-        .filter(
-          (log) => log.beverageType === beverage.id
-        )
-        .reduce(
-          (sum, log) => sum + log.amountMl,
-          0
-        ),
-    }))
-      .filter((item) => item.amount > 0)
-      .sort((a, b) => b.amount - a.amount);
-
-    const chartMaximum = Math.max(
-      1,
-      ...days.map((day) =>
-        Math.max(day.intake, day.goal ?? 0)
-      )
-    );
-
-    return {
-      days,
-      total,
-      water,
-      other: total - water,
-      average,
-      recordedDays,
-      goalDays,
-      achievedDays,
-      achievementRate,
-      breakdown,
-      chartMaximum,
-    };
-  }, [logs, dailyGoals, today, period, sync.fromCache, sync.pending]);
-
-  // Historical goal snapshots and reliable streaks are deferred to Step 10.
+  const recordsReady = Boolean(uid && !authLoading && !authError && !logsLoading &&
+    !logsError && online && !sync.fromCache && !sync.pending &&
+    previousAuthUid.current === uid && auth.currentUser?.uid === uid && today === getDateKey());
+  const goalsReady = recordsReady && goalStore.recordsVerified;
+  const analytics = useMemo(() => buildHydrationAnalytics({
+    logs, goals: dailyGoals, beverages: BEVERAGES, today, period,
+    recordsVerified: recordsReady, goalsVerified: goalsReady,
+  }), [logs, dailyGoals, today, period, recordsReady, goalsReady]);
+  const weeklyAnalytics = useMemo(() => period === 7 ? analytics : buildHydrationAnalytics({
+    logs, goals: dailyGoals, beverages: BEVERAGES, today, period: 7,
+    recordsVerified: recordsReady, goalsVerified: goalsReady,
+  }), [analytics, logs, dailyGoals, today, period, recordsReady, goalsReady]);
+  const streak = analytics?.streak ?? null;
 
   // ======================================
   // HISTORY
@@ -1197,44 +1091,30 @@ async function deleteDrink(id) {
   // ======================================
 
   const insights = useMemo(() => {
+    if (!weeklyAnalytics) return buildRecordedHabitInsights(null);
     const messages = [];
-
-    if (totalIntake === 0) {
+    if (goalAchieved) {
       messages.push({
-        icon: "💧",
-        title: "Start tracking",
-        text: "Record your drinks throughout the day to understand your drinking habits.",
-      });
-    } else if (goalAchieved) {
-      messages.push({
-        icon: "🎉",
+        icon: "\u2713",
         title: "Recorded goal reached",
-        text: "You have reached today's recorded beverage goal. There is no need to drink extra for a higher score.",
+        text: "Today's recorded beverage goal is reached. No additional target is assigned.",
       });
-    } else if (progress !== null) {
+    } else if (progress !== null && totalIntake > 0) {
       messages.push({
-        icon: "📊",
+        icon: "\u2139",
         title: "Today's progress",
-        text: `You have recorded ${progress}% of today's active goal.`,
+        text: "You have recorded " + progress + "% of today's active goal.",
       });
     }
-
     if (totalIntake > 0) {
       messages.push({
-        icon: "🥛",
-        title: "Beverage balance",
-        text: `You have recorded ${waterIntake} ml of plain water and ${otherIntake} ml of other beverages.`,
+        icon: "\uD83D\uDCA7",
+        title: "Today's beverage balance",
+        text: "You have recorded " + waterIntake + " ml of plain water and " + otherIntake + " ml of other beverages.",
       });
     }
-
-    return messages;
-  }, [
-    totalIntake,
-    goalAchieved,
-    progress,
-    waterIntake,
-    otherIntake,
-  ]);
+    return [...messages, ...buildRecordedHabitInsights(weeklyAnalytics)];
+  }, [weeklyAnalytics, totalIntake, goalAchieved, progress, waterIntake, otherIntake]);
 
   // ======================================
   // DRINK RECORD COMPONENT
@@ -1730,8 +1610,11 @@ return (
                     <div>
                       <p>Goal Achievement Streak</p>
 
-                      <h3>—</h3>
-                      <small>Streak calculation will be added later.</small>
+                      <h3>{streak ? streak.current + (streak.current === 1 ? " day" : " days") : "--"}</h3>
+                      <small>{streak?.through
+                        ? "Through " + formatDate(streak.through)
+                        : streak ? "No current consecutive recorded goal days." : "Available with verified goal and drink records."}</small>
+                      {streak && <small>Longest recorded streak: {streak.longest} days</small>}
                     </div>
                   </div>
                 </div>
@@ -2034,7 +1917,16 @@ return (
             PROGRESS TAB
         ================================== */}
 
-        {activeTab === "progress" && (
+        {activeTab === "progress" && !analytics && (
+          <div className="hy-tab-content">
+            <section className="hy-section-card">
+              <div className="hy-warning" role="status">
+                Waiting for verified drink records. Analytics will update after synchronization.
+              </div>
+            </section>
+          </div>
+        )}
+        {activeTab === "progress" && analytics && (
           <div className="hy-tab-content">
             <section className="hy-section-card">
               <div className="hy-section-heading">
@@ -2076,7 +1968,7 @@ return (
                   <p>Average on Recorded Days</p>
 
                   <h3>
-                    {analytics.average.toLocaleString()} ml
+                    {analytics.average === null ? "--" : analytics.average.toLocaleString() + " ml"}
                   </h3>
                 </div>
 
@@ -2091,7 +1983,7 @@ return (
 
                 <div className="hy-analytics-card">
                   <span>🎯</span>
-                  <p>Goal Achieved</p>
+                  <p>Past Recorded Goal Days Reached</p>
 
                   <h3>
                     {analytics.goalDays > 0
@@ -2102,7 +1994,7 @@ return (
 
                 <div className="hy-analytics-card">
                   <span>📈</span>
-                  <p>Goal Achievement Rate</p>
+                  <p>Past Goal Achievement Rate</p>
 
                   <h3>
                     {analytics.achievementRate !== null
@@ -2113,11 +2005,19 @@ return (
 
                 <div className="hy-analytics-card">
                   <span>🔥</span>
-                  <p>Current Streak</p>
-
-                  <h3>—</h3>
+                  <p>Current Streak (All History)</p>
+                  <h3>{streak ? streak.current + (streak.current === 1 ? " day" : " days") : "--"}</h3>
+                  {streak && <p>Longest: {streak.longest} days</p>}
+                  {streak?.through && <p>Through {formatDate(streak.through)}</p>}
                 </div>
               </div>
+              <p className="hy-footnote">
+                Intake totals include today when recorded. Goal rate compares past days with valid drink records and a confirmed goal.
+                Today is not included in the rate. Streaks use consecutive calendar days across all saved history, including today if reached.
+                An unrecorded day or a day without a confirmed goal breaks the recorded streak. Streaks do not measure health.
+              </p>
+              {!analytics.goalsVerified && <p className="hy-warning">Waiting for verified goals. Drink totals remain available.</p>}
+              {analytics.invalidRecords > 0 && <p className="hy-warning">Some drink records are invalid and were excluded. Affected dates are not used for averages, goal comparisons or streaks.</p>}
             </section>
 
             {/* DAILY INTAKE CHART */}
@@ -2188,18 +2088,78 @@ return (
                       )}
                     </div>
 
-                    <span className="hy-chart-value">
-                      {day.hasRecords
-                        ? `${day.intake} ml`
-                        : "No logs"}
-                    </span>
+                    <div className="hy-chart-value hy-chart-detail">
+                      <strong>{day.hasRecords ? day.intake.toLocaleString() + " ml" : "No logs"}</strong>
+                      <small>{!analytics.goalsVerified ? "Goal syncing" : day.goal === null ? "No saved goal" : "Goal " + day.goal.toLocaleString() + " ml"}</small>
+                      {day.invalid && <small>Incomplete records</small>}
+                      {!day.invalid && day.achieved && <small>Reached</small>}
+                    </div>
                   </div>
                 ))}
               </div>
 
               <p className="hy-footnote">
-                Days without records do not confirm that no fluids were consumed.
-                Historical comparisons use each day's saved active goal. Days without a saved goal are excluded.
+                Days without records do not confirm that no fluids were consumed. Each comparison uses that day's saved active goal (not today's goal). Today's chart may be incomplete.
+              </p>
+            </section>
+
+            {/* RECORDED DRINKING TIME PATTERNS */}
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Recorded Drinking Times</h2>
+                  <p>Last {period} days, grouped by recorded local time.</p>
+                </div>
+              </div>
+              {analytics.periodRecordCount === 0 ? (
+                <p className="hy-footnote">No valid drink records in this period.</p>
+              ) : (
+                <div className="hy-time-pattern">
+                  {analytics.timeBands.map(band => (
+                    <div key={band.label} className="hy-time-pattern-row">
+                      <div className="hy-time-pattern-label">
+                        <span>{band.label}</span>
+                        <strong>{band.count} {band.count === 1 ? "record" : "records"} | {band.amount.toLocaleString()} ml</strong>
+                      </div>
+                      <div className="hy-progress-track" aria-hidden="true">
+                        <div className="hy-progress-fill" style={{ width: (band.count / analytics.periodRecordCount * 100) + "%" }} />
+                      </div>
+                    </div>
+                  ))}
+                  <p className="hy-footnote">Bars show share of drink entries, not an ideal drinking schedule.</p>
+                </div>
+              )}
+            </section>
+
+            {/* RECORDED INTAKE TREND */}
+            <section className="hy-section-card">
+              <div className="hy-section-heading">
+                <div>
+                  <h2>Recorded Intake Trend</h2>
+                  <p>Compares two {period}-day windows ending before today.</p>
+                </div>
+              </div>
+              <div className="hy-breakdown-grid">
+                {[
+                  ["Recent completed days", analytics.trend.current],
+                  ["Previous completed days", analytics.trend.previous],
+                ].map(([label, windowData]) => (
+                  <div className="hy-breakdown-card hy-trend-card" key={label}>
+                    <h3>{label}</h3>
+                    <p>{formatDate(windowData.from)} - {formatDate(windowData.to)}</p>
+                    <strong>{windowData.average === null ? "--" : windowData.average.toLocaleString() + " ml"}</strong>
+                    <p>Average on {windowData.recordedDays}/{period} usable recorded days</p>
+                  </div>
+                ))}
+              </div>
+              <p className="hy-footnote">
+                {analytics.trend.comparable
+                  ? analytics.trend.differenceMl === 0
+                    ? "The rounded recorded daily averages are the same."
+                    : "The recent recorded daily average is " + Math.abs(analytics.trend.differenceMl).toLocaleString() +
+                      " ml " + (analytics.trend.differenceMl > 0 ? "higher" : "lower") + " than the previous window."
+                  : "Not enough usable recorded days for a comparison. At least " + analytics.trend.minimumDays + " days in each window are required."}
+                {" "}This is a description of recorded intake, not a hydration assessment or a reason to change your goal.
               </p>
             </section>
 
