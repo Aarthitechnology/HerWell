@@ -888,6 +888,18 @@
   line-height: 1.8;
 }
 
+.hy-guidance-card .hy-outline-btn {
+  margin-top: 14px;
+}
+
+.hy-guidance-card small + p {
+  margin-top: 10px;
+}
+
+.hy-guidance-grid + .hy-warning {
+  margin-top: 16px;
+}
+
 .hy-guidance-card small {
   display: block;
   margin-top: 13px;

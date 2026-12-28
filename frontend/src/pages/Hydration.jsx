@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../services/firebase";
@@ -17,6 +17,7 @@ import {
 import "./Hydration.css";
 import useHydrationHealth from "../hooks/useHydrationHealth";
 import { calculateAge, calculateHydrationProgress } from "../services/hydrationRecommendation";
+import { buildHydrationGuidance } from "../services/hydrationWellnessGuidance";
 import {
   SAFETY_QUESTIONS,
   emptySafetyAnswers,
@@ -205,7 +206,6 @@ const sessionVersion = useRef(0);
 const [session, setSession] = useState(0);
 const health = useHydrationHealth(uid, today, session);
 const healthAge = health.profileVerified ? calculateAge(health.profile?.dateOfBirth, new Date(today + "T12:00:00")) : null;
-const completedMinutes = health.activityLogs.filter(log => log.completed === true && log.date === today && Number.isSafeInteger(log.minutes) && log.minutes > 0 && log.minutes <= 180).reduce((sum, log) => sum + log.minutes, 0);
 
 const [online, setOnline] = useState(() => navigator.onLine);
 const [sync, setSync] = useState({ fromCache: true, pending: false });
@@ -554,6 +554,9 @@ const customRange = draftAutomatic.goalStatus === "active" ? getCustomGoalRange(
     ? null : Math.floor(hydrationProgress.progressPercent);
   const fillPercentage = hydrationProgress.fillPercent ?? 0;
   const goalAchieved = hydrationProgress.goalAchieved === true && !sync.fromCache && !sync.pending;
+  const guidance = buildHydrationGuidance({
+    health, date: today, online, goal: recommendation, goalAchieved,
+  });
 
   // ======================================
   // PROGRESS ANALYTICS
@@ -1885,59 +1888,64 @@ return (
               <div className="hy-section-heading">
                 <div>
                   <h2>Wellness Guidance</h2>
-                  <p role="status">{health.loading ? "Connecting health information…" : health.error ? "Some health information could not be loaded." : !health.synchronized || !online ? "Waiting for verified health information." : !health.profileVerified ? "Personal Details document is missing." : "Health information connected."}</p>
-                  {health.profileVerified && online && <p>{healthAge === null ? "Valid date of birth required." : `Age: ${healthAge} years`}</p>}
-                  {health.contextVerified && online && <p>Completed activity today: {completedMinutes} minutes. Recorded periods: {health.periods.length}.</p>}
-
-
-                  <p>
-                    General tips for daily hydration.
+                  <p role="status">
+                    {health.loading ? "Connecting health information..." :
+                      health.error ? "Some health information could not be loaded." :
+                      !health.synchronized || !online ? "Waiting for verified health information." :
+                      !health.profileVerified ? "Personal Details document is missing." :
+                      "Health information connected."}
                   </p>
+                  {health.profileVerified && online && <p>{healthAge === null ? "Valid date of birth required." : "Age: " + healthAge + " years"}</p>}
+                  <p>Today's activity and menstrual records inform tips, not goal increases.</p>
                 </div>
               </div>
-
-              {dailyGoal === null ? (
-                <div className="hy-warning">
-                  Goal-based suggestions are paused. Follow appropriate healthcare guidance.
-                  You can continue logging the beverages you have consumed.
-                </div>
-              ) : (
               <div className="hy-guidance-grid">
                 <article className="hy-guidance-card">
-                  <span>🧘‍♀️</span>
-
+                  <span aria-hidden="true">&#129496;</span>
                   <h3>Activity and Hydration</h3>
-
-                  <p>
-                    Pay attention to thirst and
-                    sweating during physical activity.
-                    Follow any prescribed fluid
-                    restrictions.
-                  </p>
-
-                  <small>
-                    Activity integration coming in a
-                    later phase.
-                  </small>
+                  <p><strong>{guidance.activity.summary}</strong></p>
+                  {guidance.activity.records && (
+                    <small>
+                      Yoga: {guidance.activity.records.yogaMinutes} min | Exercise: {guidance.activity.records.exerciseMinutes} min
+                      <br />
+                      Total completed: {guidance.activity.records.totalMinutes} min
+                    </small>
+                  )}
+                  {guidance.eligible && <p>{guidance.activity.tip}</p>}
+                  <button type="button" className="hy-outline-btn"
+                    disabled={savingDrink || sync.pending}
+                    onClick={() => navigate("/activity")}>
+                    Open Activity
+                  </button>
                 </article>
 
                 <article className="hy-guidance-card">
-                  <span>🌸</span>
-
+                  <span aria-hidden="true">&#127800;</span>
                   <h3>Menstrual Wellness</h3>
-
-                  <p>
-                    Maintain regular hydration habits
-                    during your menstrual cycle.
-                    Individual fluid needs may vary.
-                  </p>
-
-                  <small>
-                    Menstrual Health integration coming
-                    in a later phase.
-                  </small>
+                  <p><strong>{guidance.menstrual.summary}</strong></p>
+                  {guidance.menstrual.records && (
+                    <small>
+                      Flow: {guidance.menstrual.records.flow || "Not recorded"}
+                      <br />
+                      Pain: {guidance.menstrual.records.pain || "Not recorded"}
+                    </small>
+                  )}
+                  {guidance.eligible && <p>{guidance.menstrual.tip}</p>}
+                  {guidance.menstrual.note && (
+                    <p role="status">{guidance.menstrual.note}</p>
+                  )}
+                  <button type="button" className="hy-outline-btn"
+                    disabled={savingDrink || sync.pending}
+                    onClick={() => navigate("/menstrual-health")}>
+                    Open Menstrual Health
+                  </button>
                 </article>
               </div>
+              {!guidance.eligible && (
+                <div className="hy-warning">
+                  Goal-based suggestions are paused until a current, eligible wellness goal is verified.
+                  Follow existing fluid restrictions and healthcare guidance. Drink logging remains available.
+                </div>
               )}
             </section>
 
