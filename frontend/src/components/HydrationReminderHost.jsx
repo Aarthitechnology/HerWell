@@ -1,10 +1,12 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../services/firebase";
 import { localDateKey, profileKey, profileFingerprint, restoreGoal } from "../services/hydrationGoalPersistence";
 import { readReminderSettings, dueReminderSlot, canClaimReminder, reminderIntake, reminderEligible } from "../services/hydrationReminder";
+import useHydrationReviewPause from "../hooks/useHydrationReviewPause";
+import { isHydrationReviewPaused } from "../services/hydrationReviewPause";
 import "./HydrationReminderHost.css";
 
 export default function HydrationReminderHost() {
@@ -16,7 +18,6 @@ export default function HydrationReminderHost() {
   const [state, setState] = useState(null);
   const [hash, setHash] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [hold, setHold] = useState(null);
   const attempted = useRef(null);
   const mounted = useRef(false);
   const live = useRef(null);
@@ -32,26 +33,16 @@ export default function HydrationReminderHost() {
     }, () => setAccount(old => ({ uid: null, version: old.version + 1 })));
     const tick = () => setClock(Date.now());
     const timer = window.setInterval(tick, 5000);
-    const safety = e => {
-      const value = e.detail;
-      if (value?.uid === auth.currentUser?.uid) {
-        // Suspend locally during safety edits, even before the saved review is invalidated.
-        setHold(value.pending ? { uid: value.uid, date: value.date } : null);
-        if (value.pending) setNotice(null);
-      }
-    };
     window.addEventListener("focus", tick);
     window.addEventListener("online", tick);
     window.addEventListener("offline", tick);
     document.addEventListener("visibilitychange", tick);
-    window.addEventListener("herwell:hydration-safety", safety);
     return () => {
       mounted.current = false; stop(); window.clearInterval(timer);
       window.removeEventListener("focus", tick);
       window.removeEventListener("online", tick);
       window.removeEventListener("offline", tick);
       document.removeEventListener("visibilitychange", tick);
-      window.removeEventListener("herwell:hydration-safety", safety);
     };
   }, []);
 
@@ -98,7 +89,7 @@ export default function HydrationReminderHost() {
   const fingerprint = key && hash?.key === key ? hash.value : null;
   const schedule = readReminderSettings(settings?.reminders);
   const visible = document.visibilityState === "visible";
-  const paused = hold?.uid === uid && hold?.date === date;
+  const paused = useHydrationReviewPause(uid, date);
   const verified = Boolean(scope && fingerprint && ["profile", "prefs", "goal", "logs"].every(k => data?.[k]?.verified)
     && navigator.onLine && auth.currentUser?.uid === uid && visible && !paused && date === localDateKey());
   const goal = restoreGoal({ profile, date, fingerprint, settings, snapshot: data?.goal?.data, verified, paused });
@@ -122,7 +113,7 @@ export default function HydrationReminderHost() {
       return mounted.current && x?.scope === scope && x.eligible && x.slot === slot &&
         x.revision === revision && x.scheduleRevision === scheduleRevision &&
         localDateKey() === date && auth.currentUser?.uid === uid &&
-        navigator.onLine && document.visibilityState === "visible";
+        navigator.onLine && document.visibilityState === "visible" && !isHydrationReviewPaused(uid, date);
     };
     const claim = doc(db, "users", uid, "hydrationReminderState", date);
     runTransaction(db, async tx => {

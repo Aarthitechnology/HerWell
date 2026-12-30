@@ -1,4 +1,4 @@
-﻿import { ALGORITHM_VERSION, SAFETY_VERSION, validateCustomGoal } from "./hydrationRecommendation.js";
+import { ALGORITHM_VERSION, SAFETY_VERSION, validateCustomGoal } from "./hydrationRecommendation.js";
 import { SAFETY_QUESTIONS, emptySafetyAnswers, validSafetyAnswers, makeSafetyReviewKey } from "./hydrationGoalSession.js";
 import { getPersonalizedGoal } from "./hydrationCustomGoal.js";
 
@@ -97,9 +97,16 @@ export function restoreGoal({ profile, date, fingerprint, settings, snapshot, ve
 }
 
 export function historicalGoals(records, today) {
+  function validDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00Z");
+    return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }
+  if (!records || typeof records !== "object" || !validDate(today)) return {};
   return Object.fromEntries(Object.entries(records).filter(([date, g]) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today && g.date === date &&
+    validDate(date) && date < today && g?.date === date &&
     g.goalStatus === "active" && g.goalType === "wellnessTarget" &&
-    g.goalBasis === "allBeverages" && Number.isSafeInteger(g.goalMl) && g.goalMl > 0
+    g.goalBasis === "allBeverages" && g.safetyStatus === "eligible" &&
+    Number.isSafeInteger(g.goalMl) && g.goalMl > 0
   ).map(([date, g]) => [date, g.goalMl]));
 }

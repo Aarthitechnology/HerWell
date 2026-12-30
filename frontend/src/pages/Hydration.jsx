@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../services/firebase";
@@ -16,6 +16,9 @@ import {
 
 import "./Hydration.css";
 import useHydrationHealth from "../hooks/useHydrationHealth";
+import useHydrationReviewPause from "../hooks/useHydrationReviewPause";
+import useHydrationDialog from "../hooks/useHydrationDialog";
+import { setHydrationReviewPaused } from "../services/hydrationReviewPause";
 import { calculateAge, calculateHydrationProgress } from "../services/hydrationRecommendation";
 import { buildHydrationGuidance } from "../services/hydrationWellnessGuidance";
 import { buildHydrationAnalytics, buildRecordedHabitInsights } from "../services/hydrationAnalytics";
@@ -269,8 +272,7 @@ function firebaseMessage(error, fallback) {
     default: return fallback;
   }
 }
-  // Safety answers live only in this page session until Phase 6 Step 9.
-  const [pausedReview, setPausedReview] = useState(null);
+  const reviewPaused = useHydrationReviewPause(uid, today);
 
   const [period, setPeriod] = useState(7);
 
@@ -294,6 +296,17 @@ function firebaseMessage(error, fallback) {
   const [success, setSuccess] = useState("");
 
   const [formError, setFormError] = useState("");
+  const closeModal = useCallback(() => {
+    if (drinkWriteLock.current) return;
+    setModal(null);
+    setEditingId(null);
+    setFormError("");
+  }, []);
+  const { dialogRef, returnFocus } = useHydrationDialog(modal, drinkWriteLock, closeModal);
+  function openModal(kind) {
+    returnFocus.current = document.activeElement;
+    setModal(kind);
+  }
 
 // ======================================
 // FIREBASE AUTHENTICATION
@@ -327,7 +340,6 @@ setLogsError("");
       setAuthError("");
 
       // Never carry safety answers from one authenticated account to another.
-      setPausedReview(null);
       setGoalForm({ key: null, answers: emptySafetyAnswers() });
 
       setReminderForm({ ...DEFAULT_REMINDERS });
@@ -355,7 +367,6 @@ setLogsError("");
 
       setUid(null);
       setLogs([]);
-      setPausedReview(null);
       setGoalForm({ key: null, answers: emptySafetyAnswers() });
       setModal(null);
       setEditingId(null);
@@ -501,7 +512,7 @@ const canReview = goalStore.ready && reviewKey !== null;
 const recommendation = restoreGoal({
   profile: health.profile, date: today, fingerprint: goalStore.fingerprint,
   settings: goalStore.settings, snapshot: goalStore.records[today],
-  verified: canReview, paused: pausedReview === reviewKey,
+  verified: canReview, paused: reviewPaused,
 });
 const dailyGoal = recommendation.goalType === "wellnessTarget" &&
   recommendation.goalStatus === "active" ? recommendation.goalMl : null;
@@ -540,7 +551,7 @@ const customRange = draftAutomatic.goalStatus === "active" ? getCustomGoalRange(
   const totalIntake = waterIntake + otherIntake;
 
   const hydrationProgress = calculateHydrationProgress(
-    sync.fromCache || sync.pending ? null : totalIntake, recommendation
+    !online || sync.fromCache || sync.pending || logsLoading || logsError ? null : totalIntake, recommendation
   );
   const remainingIntake = hydrationProgress.remainingMl;
   const progress = hydrationProgress.progressPercent === null
@@ -615,14 +626,6 @@ const customRange = draftAutomatic.goalStatus === "active" ? getCustomGoalRange(
     setSuccess("");
     setFormError("");
   }
-
-function closeModal() {
-  if (drinkWriteLock.current) return;
-
-  setModal(null);
-  setEditingId(null);
-  setFormError("");
-}
 
   // ======================================
   // QUICK ADD WATER
@@ -736,7 +739,7 @@ function openAddDrink() {
 
   setEditingId(null);
   setForm(createEmptyForm());
-  setModal("drink");
+  openModal("drink");
 }
 
 // ======================================
@@ -777,7 +780,7 @@ function openEditDrink(log) {
     notes: log.notes || "",
   });
 
-  setModal("drink");
+  openModal("drink");
 }
 
 // ======================================
@@ -991,7 +994,7 @@ async function deleteDrink(id) {
     if (drinkWriteLock.current || !canReview) return;
     clearMessages();
     setGoalForm({ key: reviewKey, ...savedForm(goalStore.settings) });
-    setModal("goal");
+    openModal("goal");
   }
 
   async function changeSafetyAnswer(key, value) {
@@ -1001,9 +1004,9 @@ async function deleteDrink(id) {
       ...previous,
       answers: { ...previous.answers, [key]: value },
     }));
-    setPausedReview(reviewKey);
-    window.dispatchEvent(new CustomEvent("herwell:hydration-safety", { detail: { uid, date: today, pending: true } }));
-    setFormError("");
+    const pausePersisted = setHydrationReviewPaused(uid, today, true);
+    setFormError(pausePersisted ? "" :
+      "Browser storage is unavailable. The goal is paused in this tab; confirm your answers before leaving or refreshing.");
     // Invalidate an already-confirmed review, even if the user later cancels.
     if (!dailyGoal) return;
     const token = beginWrite("goal");
@@ -1034,8 +1037,7 @@ async function deleteDrink(id) {
     try {
       const result = await goalStore.saveGoal(goalForm);
       if (isCurrentWrite(token)) {
-        setPausedReview(null);
-        window.dispatchEvent(new CustomEvent("herwell:hydration-safety", { detail: { uid, date: today, pending: false } }));
+        setHydrationReviewPaused(uid, today, false);
         setSuccess(result.goal.goalStatus === "active"
           ? "Goal settings and today's goal saved successfully."
           : "Safety answers saved. No active wellness goal is assigned.");
@@ -1056,7 +1058,7 @@ async function deleteDrink(id) {
     if (drinkWriteLock.current || !canConfigureReminders) return;
     clearMessages();
     setReminderForm({ ...reminders });
-    setModal("reminder");
+    openModal("reminder");
   }
 
   async function saveReminderSettings(event) {
@@ -1304,7 +1306,7 @@ if (logsError) {
 
 return (
     <div className="hy-page">
-      <main className="hy-main">
+      <main className="hy-main" inert={Boolean(modal)}>
 
         {/* HEADER */}
 
@@ -1491,6 +1493,9 @@ return (
                 )}
                 {dailyGoal === null && !canReview && (
                   <p>Check your Personal Details and wait for an online, verified profile.</p>
+                )}
+                {reviewPaused && (
+                  <p>Safety review paused in this browser. Confirm your current answers in Goal Settings before restoring a goal.</p>
                 )}
                 {dailyGoal === null && canReview && (
                   <p>Review your safety answers in Goal Settings if needed. You can still record drinks without a goal.</p>
@@ -1723,7 +1728,7 @@ return (
       beverageType: beverage.id,
     });
 
-    setModal("drink");
+    openModal("drink");
   }}
 >
                     <span>{beverage.icon}</span>
@@ -2419,6 +2424,8 @@ return (
         >
           <section
             className="hy-modal"
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hy-drink-title"
@@ -2629,6 +2636,8 @@ return (
         >
           <section
             className="hy-modal"
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hy-goal-title"
@@ -2819,6 +2828,8 @@ return (
         >
           <section
             className="hy-modal"
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hy-reminder-title"
@@ -2832,6 +2843,7 @@ return (
               <button
                 type="button"
                 className="hy-close-btn"
+                disabled={savingDrink}
                 onClick={closeModal}
                 aria-label="Close dialog"
               >

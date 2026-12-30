@@ -1489,7 +1489,7 @@
 .hy-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2408,3 +2408,20 @@
 /* ========================================
    END OF HYDRATION CSS
 ======================================== */
+
+/* Phase 10: keyboard access and narrow-screen layout. */
+.hy-modal:focus { outline: none; }
+.hy-modal-heading { position: sticky; top: -1px; background: var(--hy-white); z-index: 1; }
+.hy-close-btn { min-width: 44px; min-height: 44px; }
+.hy-modal-actions button { min-height: 44px; }
+.hy-chart-detail strong, .hy-chart-detail small { overflow-wrap: anywhere; }
+.hy-warning, .hy-footnote, .hy-insight-card p { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .hy-analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hy-form-row { grid-template-columns: 1fr; }
+  .hy-modal { overflow-x: hidden; }
+  .hy-modal-heading { gap: 10px; }
+  .hy-modal-actions { flex-wrap: wrap; }
+  .hy-modal-actions > button { flex: 1 1 110px; }
+  .hy-modal input, .hy-modal select, .hy-modal textarea { min-width: 0; max-width: 100%; }
+}

@@ -1,4 +1,4 @@
-﻿export const DEFAULT_REMINDERS = Object.freeze({
+export const DEFAULT_REMINDERS = Object.freeze({
   enabled: false, interval: 120, startTime: "07:00", endTime: "21:00", revision: null,
 });
 const INTERVALS = [30, 60, 90, 120, 180];
@@ -7,7 +7,8 @@ const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
 export function validSchedule(value) {
   return typeof value?.enabled === "boolean" &&
-    INTERVALS.includes(value.interval) && CLOCK.test(value.startTime) &&
+    INTERVALS.includes(value.interval) && typeof value.startTime === "string" &&
+    typeof value.endTime === "string" && CLOCK.test(value.startTime) &&
     CLOCK.test(value.endTime) && value.startTime < value.endTime;
 }
 
@@ -24,7 +25,7 @@ export function readReminderSettings(value) {
 // Start-inclusive, end-exclusive. Only the current slot's two-minute grace
 // window is eligible; missed reminders are never replayed.
 export function dueReminderSlot(schedule, now = new Date()) {
-  if (!validSchedule(schedule) || !schedule.enabled || !Number.isFinite(now.getTime())) return null;
+  if (!validSchedule(schedule) || !schedule.enabled || !(now instanceof Date) || !Number.isFinite(now.getTime())) return null;
   const minute = now.getHours() * 60 + now.getMinutes();
   const start = minutes(schedule.startTime), end = minutes(schedule.endTime);
   if (minute < start || minute >= end) return null;
@@ -39,7 +40,7 @@ export function canClaimReminder(lastSlot, slot) {
 
 export function reminderIntake(logs) {
   if (!Array.isArray(logs) ||
-      logs.some(log => !Number.isSafeInteger(log.amountMl) || log.amountMl <= 0)) return null;
+      logs.some(log => !Number.isSafeInteger(log?.amountMl) || log.amountMl <= 0 || log.amountMl > 5000)) return null;
   const total = logs.reduce((sum, log) => sum + log.amountMl, 0);
   return Number.isSafeInteger(total) ? total : null;
 }
