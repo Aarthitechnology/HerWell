@@ -139,6 +139,9 @@ const menuItems = [
   else if (item.label === 'Hydration') {
     navigate('/hydration');
   }
+  else if (item.label === 'Nutrition') {
+    navigate('/nutrition');
+  }
   else if (item.label !== 'Overview') {
     alert(`${item.label} feature will be developed next.`);
   }
